@@ -51,7 +51,6 @@ lumix-s1-devkit/
 │   └── firmware/                # [本地, gitignored] 本地原厂固件输入（stock/）与构建产物（out/）
 │
 ├── notes/                       # 逆向研究笔记、阶段进展与独立硬件安全审计报告
-├── docs/                        # 设计规格与实现计划文档
 ├── CURRENT.md / ROADMAP.md      # 当前项目进度与长期验收判据
 ├── AGENTS.md                    # 协作约定与工作区操作边界
 └── LICENSE                      # 开源许可证

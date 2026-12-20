@@ -4,13 +4,13 @@
 !/.gitignore
 !/LICENSE
 !/*.md
-!/docs/
 !/notes/
 !/s1-emulator/
 !/s1-emulator-live/
 !/s1-tools/
 
-# Ignored subdirectories inside maintained packages
+# Local-only notes/docs and ignored subdirectories inside maintained packages
+/.docs/
 /s1-emulator/qemu-src/
 /s1-emulator/bin/
 /s1-emulator-live/runtime/
