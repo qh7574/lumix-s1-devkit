@@ -1,0 +1,318 @@
+{
+  "scope": "GPU080 stock UI exploration only",
+  "formal_pass_count": 0,
+  "storage": "NOT_EVALUATED",
+  "cases": {
+    "explore-280": {
+      "manifest": "0a6a4f62729d55beb266bcd99db0148e4eba92af4f2fe1bc1ac187207a1490e2",
+      "observation": "b749402a66ca6afecd4205e0c89831f488fc2a847ecd925ac856c735d1889f7f",
+      "trace": "4db886143418c2fbd44265493527a157a188fa78364b6b9414c39e97dc879df4",
+      "pins": 25342,
+      "outcome": "stopped_on_bound_or_unknown",
+      "error": "ObservationError: CENTER nested graphics scan tick budget exhausted",
+      "owner": {
+        "pid": 448941,
+        "grace_seconds": 5,
+        "attempts": 1,
+        "acknowledged": true,
+        "clean": true,
+        "before": null,
+        "request_ns": 1147870,
+        "after_request": null,
+        "returncode": 0,
+        "wait_ns": 63846633
+      },
+      "events": 926
+    },
+    "explore-281": {
+      "manifest": "47b7c383778e2b55fe0c7433407384d229ab66032937b0bafceb5cb5d7605840",
+      "observation": "3b80aab4c5e60b4dd36d78e5f6bf3872bda692477809b0b37ed4a9fad439f235",
+      "trace": "a74446b6c45b0b2dc3141514a9c08d846fcd1e4440dfe069d4d6757b532e4517",
+      "pins": 25342,
+      "outcome": "gpu077_menu_return_128_observed",
+      "error": null,
+      "owner": {
+        "pid": 449448,
+        "grace_seconds": 5,
+        "attempts": 1,
+        "acknowledged": false,
+        "clean": false,
+        "before": null,
+        "qmp_error": "ConnectionResetError",
+        "request_ns": 3502742,
+        "after_request": null,
+        "returncode": 0,
+        "wait_ns": 63829950
+      },
+      "events": 1700,
+      "profile_sha256": "febf8fa8747ca7ed950f2cee47754e406b1483d999a55aaf8bbc3a6f279e9d9d",
+      "profile_file": "_scratch/s1-explore/ui-records-20261219/explore-281.json",
+      "intake_sha256": "475db8fe9ba2a2134de51aeefe6e0bfc10e2bac627b52c4d055b18f6b802d318",
+      "missing": [
+        "qemu.git_commit"
+      ],
+      "ticks": {
+        "count": 128,
+        "first": 3885,
+        "last": 5449,
+        "first_event": 1414,
+        "last_event": 1700
+      },
+      "menu_edges": [
+        {
+          "event": 1238,
+          "released": false,
+          "readback": false
+        },
+        {
+          "event": 1254,
+          "released": true,
+          "readback": true
+        }
+      ],
+      "half_edges": [
+        {
+          "event": 1392,
+          "value": 1,
+          "readback": 1
+        },
+        {
+          "event": 1400,
+          "value": 0,
+          "readback": 0,
+          "cleanup": false
+        }
+      ],
+      "images": [
+        {
+          "observation": "date-return",
+          "event": 1204,
+          "batch": 308,
+          "path": "_scratch/s1-explore/explore-281/guest-308-89411800.png",
+          "sha256": "5c5111dae5d73bb98b2fb57c61b1b55d99167d48a3db2df0b23fae14063bf10f"
+        },
+        {
+          "observation": "menu-open",
+          "event": 1346,
+          "batch": 354,
+          "path": "_scratch/s1-explore/explore-281/guest-354-89411800.png",
+          "sha256": "b41a0a727429975c2e70708c80cfa1cea79047bbb9cb1d7aa99fc43b718aacb7"
+        },
+        {
+          "observation": "menu-return",
+          "event": 1406,
+          "batch": 368,
+          "path": "_scratch/s1-explore/explore-281/guest-368-88cbe800.png",
+          "sha256": "93b8b4a059c0df1b4bf1e7b6c24d0d191b41cd5d9544c150bf99fd4f6990a2ff"
+        }
+      ]
+    },
+    "explore-282": {
+      "manifest": "ea01831223e14d954a2c0fb22bc805eaf296724c72fc26f281e9248634b63586",
+      "observation": "ca3fb79f95cf66ca4c6ccb790b5c8b38896c592b30bf79c0fea7006911257cc1",
+      "trace": "93424771f0640b5c2c0e9f16798533e434ea1f33637bfc659276fb7fc937b214",
+      "pins": 25343,
+      "outcome": "gpu077_menu_return_128_observed",
+      "error": null,
+      "owner": {
+        "pid": 450311,
+        "grace_seconds": 5,
+        "attempts": 1,
+        "acknowledged": false,
+        "clean": false,
+        "before": null,
+        "qmp_error": "ConnectionResetError",
+        "request_ns": 3231687,
+        "after_request": null,
+        "returncode": 0,
+        "wait_ns": 63825081
+      },
+      "events": 1898,
+      "profile_sha256": "64c2f3fe8e2d52a110be45370777ce945859e7b178cce362a431e7b4bfda6704",
+      "profile_file": "_scratch/s1-explore/ui-records-20261219/explore-282.json",
+      "intake_sha256": "623dc670766643456b520027182a664cec986df853a915dc4bc924ab86abc672",
+      "missing": [
+        "qemu.git_commit"
+      ],
+      "ticks": {
+        "count": 128,
+        "first": 4216,
+        "last": 5844,
+        "first_event": 1614,
+        "last_event": 1898
+      },
+      "menu_edges": [
+        {
+          "event": 1434,
+          "released": false,
+          "readback": false
+        },
+        {
+          "event": 1450,
+          "released": true,
+          "readback": true
+        }
+      ],
+      "half_edges": [
+        {
+          "event": 1590,
+          "value": 1,
+          "readback": 1
+        },
+        {
+          "event": 1600,
+          "value": 0,
+          "readback": 0,
+          "cleanup": false
+        }
+      ],
+      "images": [
+        {
+          "observation": "date-return",
+          "event": 1400,
+          "batch": 375,
+          "path": "_scratch/s1-explore/explore-282/guest-375-88cbe800.png",
+          "sha256": "93b8b4a059c0df1b4bf1e7b6c24d0d191b41cd5d9544c150bf99fd4f6990a2ff"
+        },
+        {
+          "observation": "menu-open",
+          "event": 1538,
+          "batch": 419,
+          "path": "_scratch/s1-explore/explore-282/guest-419-88cbe800.png",
+          "sha256": "79e3580f96e0e35df877dfb1c0b6b354675fc3d05fcc07c3af11affed23b1e69"
+        },
+        {
+          "observation": "menu-return",
+          "event": 1606,
+          "batch": 436,
+          "path": "_scratch/s1-explore/explore-282/guest-436-89411800.png",
+          "sha256": "5c5111dae5d73bb98b2fb57c61b1b55d99167d48a3db2df0b23fae14063bf10f"
+        }
+      ]
+    },
+    "explore-283": {
+      "manifest": "7e2208c107dfc354ce5623cc5c37e5d5f1ea38f5c0a668fa1b36e39a71e9fccd",
+      "observation": "b12de0b1d72777a9f0df42f20e951a945e8dc64d8a710d0fc5372e50ca203ffd",
+      "trace": "ea875a8d34486f6620dea5ac54e1642de638d47741fe5bd8670865da1b42bc98",
+      "pins": 25343,
+      "outcome": "gpu077_menu_return_128_observed",
+      "error": null,
+      "owner": {
+        "pid": 450980,
+        "grace_seconds": 5,
+        "attempts": 1,
+        "acknowledged": false,
+        "clean": false,
+        "before": null,
+        "qmp_error": "ConnectionResetError",
+        "request_ns": 3943508,
+        "after_request": null,
+        "returncode": 0,
+        "wait_ns": 63855806
+      },
+      "events": 1838,
+      "profile_sha256": "edbc7410dd19a19ff186cd31d1997981d7a34005514633af4376766716de00b4",
+      "profile_file": "_scratch/s1-explore/ui-records-20261219/explore-283.json",
+      "intake_sha256": "e3341a9af52077cedd60b69d9baae7db6335afca5daf9ebd4b712bd92a8e5fd4",
+      "missing": [
+        "qemu.git_commit"
+      ],
+      "ticks": {
+        "count": 128,
+        "first": 4163,
+        "last": 5916,
+        "first_event": 1552,
+        "last_event": 1838
+      },
+      "menu_edges": [
+        {
+          "event": 1374,
+          "released": false,
+          "readback": false
+        },
+        {
+          "event": 1390,
+          "released": true,
+          "readback": true
+        }
+      ],
+      "half_edges": [
+        {
+          "event": 1528,
+          "value": 1,
+          "readback": 1
+        },
+        {
+          "event": 1538,
+          "value": 0,
+          "readback": 0,
+          "cleanup": false
+        }
+      ],
+      "images": [
+        {
+          "observation": "date-return",
+          "event": 1340,
+          "batch": 350,
+          "path": "_scratch/s1-explore/explore-283/guest-350-88cbe800.png",
+          "sha256": "93b8b4a059c0df1b4bf1e7b6c24d0d191b41cd5d9544c150bf99fd4f6990a2ff"
+        },
+        {
+          "observation": "menu-open",
+          "event": 1478,
+          "batch": 394,
+          "path": "_scratch/s1-explore/explore-283/guest-394-88cbe800.png",
+          "sha256": "79e3580f96e0e35df877dfb1c0b6b354675fc3d05fcc07c3af11affed23b1e69"
+        },
+        {
+          "observation": "menu-return",
+          "event": 1544,
+          "batch": 411,
+          "path": "_scratch/s1-explore/explore-283/guest-411-89411800.png",
+          "sha256": "f77dce360289b6cbd71afd647af7052bcf660082bb6da52d919eb76e608165c2"
+        }
+      ]
+    }
+  },
+  "pair": {
+    "cases": [
+      "explore-282",
+      "explore-283"
+    ],
+    "same_configuration": true,
+    "same_inputs": 25343,
+    "separate_workdisks": true,
+    "seed": "ca31154b86731251a04411755ed2ca1005dce4a6f3f1bad321d90ca87317e54b",
+    "binary": {
+      "path": "_scratch/s1-explore/device-build-001/gpu-080/qemu-system-arm",
+      "sha256": "e620660ee9abab57dac408be4fd01913c87208ff6a8b3f4b3dc2ae49b3e580f6"
+    },
+    "plugin": {
+      "path": "_scratch/s1-explore/device-build-001/gpu-080/s1_gpu_events.so",
+      "sha256": "220c8e8532b802bea58d2f7c990052029023721d700bff9a480b50518f8b853e"
+    },
+    "build_receipt": {
+      "path": "_scratch/s1-explore/device-build-001/gpu-080/build.json",
+      "sha256": "5a6a6a106af6abe736d9725fe6d1643fb510eef9a04fdc2eb47557bb854c537e"
+    },
+    "differences": {
+      "date-return": {
+        "changed_pixels": 0,
+        "bbox_xyxy_exclusive": null
+      },
+      "menu-open": {
+        "changed_pixels": 0,
+        "bbox_xyxy_exclusive": null
+      },
+      "menu-return": {
+        "changed_pixels": 985,
+        "bbox_xyxy_exclusive": [
+          852,
+          651,
+          952,
+          661
+        ]
+      }
+    }
+  }
+}

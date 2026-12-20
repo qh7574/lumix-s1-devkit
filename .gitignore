@@ -1,0 +1,37 @@
+# Local development repository: only maintained source and documentation.
+# Upstream QEMU trees, compiled binaries, firmware dumps, archives and scratch data stay outside Git.
+/*
+!/.gitignore
+!/LICENSE
+!/*.md
+!/docs/
+!/notes/
+!/s1-emulator/
+!/s1-emulator-live/
+!/s1-tools/
+
+# Ignored subdirectories inside maintained packages
+/s1-emulator/qemu-src/
+/s1-emulator/bin/
+/s1-emulator-live/runtime/
+/s1-tools/firmware/
+
+# Generated data, binaries, archives and temporary files are never versioned
+__pycache__/
+*.py[cod]
+*.log
+*.tmp
+*.temp
+*.bin
+*.BIN
+*.zip
+*.tar
+*.tar.gz
+*.tgz
+*.gz
+*.img
+*.raw
+*.qcow2
+*.elf
+*.o
+*.so

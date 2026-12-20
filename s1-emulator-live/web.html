@@ -1,0 +1,863 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LUMIX S1 — Skeuomorphic Live Emulator</title>
+<style>
+:root{
+  color-scheme:dark;
+  --desk:#0c0e12;
+  --mag-hi:#2a2e35;
+  --mag-mid:#1c1f25;
+  --mag-lo:#111317;
+  --grip:#15171b;
+  --metal-hi:#4f5560;
+  --metal-lo:#20242b;
+  --bevel:rgba(255,255,255,.11);
+  --shadow:rgba(0,0,0,.78);
+  --ink:#eef2f7;
+  --muted:#8d96a5;
+  --amber:#f5b749;
+  --red:#e03c3c;
+  --green:#39d98a;
+  --lcd-bg:#141b16;
+  --lcd-ink:#c8e3c0;
+}
+*{box-sizing:border-box;user-select:none}
+body{
+  margin:0;
+  min-height:100vh;
+  background:
+    radial-gradient(1200px 600px at 50% -80px,#1d222b 0%,#0f1217 48%,#090b0e 100%);
+  color:var(--ink);
+  font:13px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,system-ui,sans-serif;
+}
+.wrap{max-width:1360px;margin:0 auto;padding:16px clamp(10px,2.5vw,26px) 32px}
+
+/* ── Top Session Dock ── */
+.dock{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+  padding:10px 14px;margin-bottom:14px;
+  background:linear-gradient(180deg,#1a1e26,#13161c);
+  border:1px solid #2b313d;border-radius:12px;
+  box-shadow:0 8px 24px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.07);
+}
+.dock-left,.dock-right{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.brand-mini{font-weight:700;letter-spacing:.14em;font-size:13px;color:#e5ebf3;margin-right:4px}
+.brand-mini span{color:var(--red);margin-left:4px}
+.pill{
+  display:inline-flex;align-items:center;gap:6px;padding:3px 10px;
+  border-radius:999px;font-size:11px;letter-spacing:.04em;
+  background:#0f1217;border:1px solid #2d3440;color:var(--muted);
+}
+.pill .dot{width:7px;height:7px;border-radius:50%;background:#596373}
+#state[data-state="running"] .dot{background:var(--green);box-shadow:0 0 8px var(--green)}
+#state[data-state="running"]{color:#aef0cc;border-color:#265b41}
+#state[data-state="starting"] .dot{background:var(--amber);box-shadow:0 0 8px var(--amber)}
+#state[data-state="paused"] .dot{background:#66aaff}
+#state[data-state="error"] .dot,#state[data-state="offline"] .dot{background:var(--red);box-shadow:0 0 8px var(--red)}
+#safety[data-clean="true"]{color:#aef0cc;border-color:#265b41}
+#safety[data-clean="false"]{color:#ffd28b;border-color:#7d5120;background:#291a0d}
+
+.dock-btn,select.dock-sel,a.dock-btn{
+  appearance:none;text-decoration:none;
+  display:inline-flex;align-items:center;justify-content:center;gap:5px;
+  min-height:32px;padding:4px 11px;border-radius:7px;font:600 12px/1 system-ui,sans-serif;
+  color:#e8eef6;background:linear-gradient(180deg,#2d3340,#1f242e);
+  border:1px solid #3c4454;
+  box-shadow:0 2px 5px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.09);
+  cursor:pointer;transition:filter .12s,transform .06s;
+}
+.dock-btn:hover:not(:disabled),a.dock-btn:hover{filter:brightness(1.14)}
+.dock-btn:active:not(:disabled){transform:translateY(1px)}
+.dock-btn:disabled{opacity:.4;cursor:not-allowed}
+.dock-btn.primary{background:linear-gradient(180deg,#237a52,#18583b);border-color:#35a370}
+.dock-btn.accent{background:linear-gradient(180deg,#2d5da6,#1e4075);border-color:#4c83d6}
+.dock-btn.danger{background:linear-gradient(180deg,#8b2b34,#5e1b22);border-color:#b3414d}
+.dock-btn[hidden],a.dock-btn[hidden]{display:none}
+#notice{margin:0 0 12px;padding:0 4px;font-size:12px;color:#9cc0f7;min-height:18px}
+
+/* ── Camera Chassis (Magnesium Alloy + Vulcanite Leatherette) ── */
+.camera{
+  position:relative;
+  border-radius:26px 26px 22px 22px;
+  padding:16px 18px 20px;
+  background:
+    radial-gradient(1px 1px at 20% 30%,rgba(255,255,255,.05) 0,transparent 100%),
+    radial-gradient(1px 1px at 70% 60%,rgba(255,255,255,.04) 0,transparent 100%),
+    linear-gradient(168deg,#2a2e36 0%,#1b1e24 38%,#13151a 100%);
+  border:1px solid #393f4b;
+  box-shadow:
+    0 28px 64px rgba(0,0,0,.78),
+    0 4px 14px rgba(0,0,0,.55),
+    inset 0 2px 1px rgba(255,255,255,.13),
+    inset 0 -3px 6px rgba(0,0,0,.65);
+}
+
+/* ── TOP PLATE (Dials + Status Sub-LCD + Shutter Deck) ── */
+.top-plate{
+  display:grid;
+  grid-template-columns:190px 1fr 220px 270px;
+  gap:14px;align-items:center;
+  padding:12px 16px;margin-bottom:14px;
+  border-radius:16px;
+  background:linear-gradient(180deg,#23272f 0%,#171a20 100%);
+  border:1px solid #323742;
+  box-shadow:inset 0 2px 6px rgba(0,0,0,.65),0 1px 0 rgba(255,255,255,.06);
+}
+.plate-group{display:flex;flex-direction:column;gap:6px}
+.plate-label{
+  font-size:9px;letter-spacing:.18em;color:#838c9c;font-weight:700;text-transform:uppercase;
+  display:flex;align-items:center;justify-content:space-between;
+}
+.plate-label .idx{color:var(--red);font-size:10px}
+
+/* Physical Knurled Dial Strip */
+.dial-bank{
+  display:flex;gap:3px;padding:4px;border-radius:10px;
+  background:repeating-linear-gradient(90deg,#121418 0,#121418 3px,#1c2026 3px,#1c2026 6px);
+  border:1px solid #353b47;
+  box-shadow:inset 0 2px 5px rgba(0,0,0,.85),0 2px 4px rgba(0,0,0,.5);
+}
+.dial-btn{
+  flex:1;min-width:0;height:30px;padding:0 4px;border-radius:6px;border:1px solid #2b303a;
+  background:linear-gradient(180deg,#2b3039,#191c22);
+  color:#adb6c4;font:700 11px/1 system-ui,sans-serif;cursor:pointer;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 1px 2px rgba(0,0,0,.6);
+  transition:all .1s;
+}
+.dial-btn:hover:not(:disabled){color:#fff;border-color:#535d6f}
+.dial-btn[aria-pressed="true"]{
+  color:#fff;border-color:#d88a28;
+  background:linear-gradient(180deg,#3d3020,#211910);
+  box-shadow:inset 0 1px 4px rgba(0,0,0,.8),0 0 8px rgba(245,183,73,.28);
+}
+.dial-btn:disabled{opacity:.42;cursor:not-allowed}
+
+/* Top-plate Illuminated Sub-LCD */
+.sub-lcd{
+  padding:8px 11px;border-radius:8px;
+  background:linear-gradient(180deg,#1a241d 0%,#121a15 100%);
+  border:2px solid #0b0d10;
+  box-shadow:inset 0 2px 10px rgba(0,0,0,.85),0 1px 0 rgba(255,255,255,.08);
+  font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+  color:var(--lcd-ink);
+}
+.sub-lcd-top{display:flex;justify-content:space-between;align-items:baseline;font-size:11px;border-bottom:1px solid rgba(180,220,175,.18);padding-bottom:4px;margin-bottom:5px}
+.sub-lcd-mode{font-size:16px;font-weight:800;letter-spacing:.06em;color:#e0f7d8}
+.sub-lcd-grid{display:grid;grid-template-columns:1fr 1fr;gap:2px 8px;font-size:10px;opacity:.92}
+.sub-lcd-grid b{color:#e6fbe0;font-weight:700}
+
+/* Top-Right Shutter & WB/ISO/EV/REC Deck */
+.shutter-deck{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.top-keys{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;flex:1}
+.tkey{
+  height:30px;padding:0;border-radius:15px;
+  background:linear-gradient(180deg,#303642,#1a1d24);
+  border:1px solid #454d5d;color:#e5ebf4;font:700 10px/1 system-ui,sans-serif;letter-spacing:.04em;
+  box-shadow:0 3px 5px rgba(0,0,0,.65),inset 0 1px 0 rgba(255,255,255,.15);
+  cursor:pointer;position:relative;transition:transform .06s,box-shadow .06s,border-color .1s;
+}
+.tkey:hover:not(:disabled){border-color:#6d788f;filter:brightness(1.1)}
+.tkey:active:not(:disabled),.tkey.active{transform:translateY(1.5px);box-shadow:0 1px 2px rgba(0,0,0,.7),inset 0 2px 4px rgba(0,0,0,.5);border-color:var(--amber)}
+.tkey:disabled{opacity:.42;cursor:not-allowed}
+.tkey.iso::after{content:"••";position:absolute;top:1px;left:50%;transform:translateX(-50%);font-size:7px;color:rgba(255,255,255,.45);letter-spacing:2px}
+.tkey.rec{
+  grid-column:span 3;height:28px;margin-top:2px;
+  background:linear-gradient(180deg,#331e21,#1d1215);border-color:#633037;color:#ff9090;
+}
+.tkey.rec span{display:inline-block;width:10px;height:10px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ff7878,#c91e1e 65%,#750d0d);box-shadow:0 0 6px rgba(224,60,60,.6);vertical-align:-1px;margin-right:5px}
+
+/* 2-Stage Brushed Metallic Shutter Release */
+.shutter-housing{
+  position:relative;width:78px;height:78px;border-radius:50%;flex:none;
+  background:conic-gradient(from 25deg,#5a616e,#272b33,#68707f,#252930,#5a616e);
+  padding:5px;
+  box-shadow:0 6px 14px rgba(0,0,0,.75),inset 0 1px 1px rgba(255,255,255,.28);
+  display:grid;place-items:center;
+}
+.shutter-half{
+  width:100%;height:100%;border-radius:50%;border:1px solid #111317;
+  background:radial-gradient(circle at 38% 32%,#434954 0%,#23272e 65%,#14171c 100%);
+  color:#cfd7e3;font:700 8px/1 system-ui,sans-serif;letter-spacing:.08em;
+  display:flex;align-items:flex-end;justify-content:center;padding-bottom:5px;
+  cursor:pointer;position:relative;
+  box-shadow:inset 0 2px 3px rgba(255,255,255,.15),inset 0 -2px 5px rgba(0,0,0,.7);
+}
+.shutter-half:hover:not(:disabled){filter:brightness(1.12)}
+.shutter-half:active:not(:disabled),.shutter-half.active{box-shadow:inset 0 3px 8px rgba(0,0,0,.9);color:var(--amber)}
+.shutter-half:disabled{opacity:.45;cursor:not-allowed}
+.shutter-full{
+  position:absolute;top:50%;left:50%;transform:translate(-50%,-54%);
+  width:40px;height:40px;border-radius:50%;border:1px solid #0d0f13;
+  background:radial-gradient(circle at 35% 30%,#6e7685 0%,#3a404b 58%,#1e2229 100%);
+  color:#f2f6fb;font:800 9px/1 system-ui,sans-serif;letter-spacing:.05em;
+  cursor:pointer;z-index:2;
+  box-shadow:0 3px 6px rgba(0,0,0,.8),inset 0 1px 2px rgba(255,255,255,.35);
+  transition:transform .06s,box-shadow .06s;
+}
+.shutter-full:hover:not(:disabled){filter:brightness(1.12)}
+.shutter-full:active:not(:disabled),.shutter-full.active{
+  transform:translate(-50%,-50%);
+  box-shadow:0 1px 2px rgba(0,0,0,.85),inset 0 3px 6px rgba(0,0,0,.6);
+  color:var(--amber);
+}
+.shutter-full:disabled{opacity:.45;cursor:not-allowed}
+
+/* ── REAR BROW (EVF Eyecup + LVF / PLAY / Fn1 / AF-ON / LOCK / LENS) ── */
+.rear-brow{
+  display:grid;
+  grid-template-columns:1fr 250px 1fr;
+  align-items:center;gap:14px;
+  padding:4px 8px 14px;
+}
+.brow-left,.brow-right{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.brow-right{justify-content:flex-end}
+
+.evf{
+  position:relative;height:58px;border-radius:14px;
+  background:linear-gradient(180deg,#1a1d22,#0d0f12);
+  border:2px solid #2e333d;
+  box-shadow:0 6px 16px rgba(0,0,0,.7),inset 0 2px 3px rgba(255,255,255,.08);
+  display:flex;align-items:center;justify-content:center;gap:12px;
+  padding:0 14px;
+}
+.evf-glass{
+  width:52px;height:30px;border-radius:6px;
+  background:radial-gradient(ellipse at 35% 30%,#2d3e52 0%,#121a24 55%,#05070a 100%);
+  border:2px solid #080a0d;
+  box-shadow:inset 0 0 10px rgba(80,150,255,.18),0 1px 0 rgba(255,255,255,.1);
+}
+.evf-brand{display:flex;flex-direction:column;gap:2px}
+.evf-brand strong{font-size:13px;letter-spacing:.22em;color:#e5ebf4}
+.evf-brand span{font-size:9px;letter-spacing:.16em;color:#7d8796}
+.power-led{
+  width:8px;height:8px;border-radius:50%;background:#263029;border:1px solid #0e120f;
+  position:absolute;top:8px;right:10px;
+}
+.power-led.on{background:#34e384;box-shadow:0 0 9px #34e384}
+
+/* Round Sculpted Camera Buttons */
+.cam-btn{
+  min-width:48px;height:40px;padding:0 10px;border-radius:20px;
+  background:linear-gradient(180deg,#2d323c 0%,#181b21 100%);
+  border:1px solid #414957;color:#e8eef6;
+  font:700 11px/1.1 system-ui,sans-serif;letter-spacing:.03em;
+  box-shadow:0 4px 8px rgba(0,0,0,.7),inset 0 1px 1px rgba(255,255,255,.15);
+  cursor:pointer;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;
+  transition:transform .06s,box-shadow .06s,border-color .1s;
+}
+.cam-btn small{font-size:8px;color:#8f99a8;letter-spacing:.05em;margin-top:2px;font-weight:600}
+.cam-btn:hover:not(:disabled){border-color:#6d788f;filter:brightness(1.1)}
+.cam-btn:active:not(:disabled),.cam-btn.active{
+  transform:translateY(2px);
+  box-shadow:0 1px 2px rgba(0,0,0,.8),inset 0 2px 5px rgba(0,0,0,.6);
+  border-color:var(--amber);color:var(--amber);
+}
+.cam-btn:disabled{opacity:.4;cursor:not-allowed}
+.cam-btn.round{width:46px;height:46px;min-width:46px;border-radius:50%;padding:0}
+.cam-btn.play{color:#91cbff}
+.cam-btn.afon{
+  width:52px;height:46px;border-radius:50%;
+  background:linear-gradient(180deg,#39404d,#1d2128);border-color:#5a6477;
+}
+
+/* Physical Metallic Toggle Lever (LOCK / LENS) */
+.lever-box{
+  display:inline-flex;align-items:center;gap:6px;padding:4px 8px;border-radius:10px;
+  background:#121419;border:1px solid #2c323e;box-shadow:inset 0 2px 5px rgba(0,0,0,.7);
+}
+.lever-label{font:700 9px/1 system-ui,sans-serif;letter-spacing:.1em;color:#939dad}
+.lever-btn{
+  position:relative;width:44px;height:22px;border-radius:11px;border:1px solid #3c4454;
+  background:#171a20;cursor:pointer;padding:0;
+  box-shadow:inset 0 2px 5px rgba(0,0,0,.85);
+}
+.lever-btn::after{
+  content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;
+  background:linear-gradient(180deg,#8d97a8,#4c5463);
+  box-shadow:0 2px 4px rgba(0,0,0,.75),inset 0 1px 1px rgba(255,255,255,.45);
+  transition:transform .16s ease,background .16s;
+}
+.lever-btn[aria-pressed="true"]{border-color:#b87324;background:#2b1d0d}
+.lever-btn[aria-pressed="true"]::after{
+  transform:translateX(22px);
+  background:linear-gradient(180deg,#ffcf6e,#c97f1d);
+}
+.lever-btn:disabled{opacity:.4;cursor:not-allowed}
+
+/* ── REAR MAIN BODY (LCD + Vulcanite Right Grip) ── */
+.rear-main{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) 292px;
+  gap:18px;align-items:stretch;
+}
+
+/* Recessed Gorilla-Glass 4:3 LCD Monitor */
+.lcd-bezel{
+  position:relative;border-radius:16px;padding:12px;
+  background:linear-gradient(180deg,#0c0e11 0%,#15181d 100%);
+  border:2px solid #2b303a;
+  box-shadow:
+    inset 0 4px 16px rgba(0,0,0,.95),
+    0 2px 0 rgba(255,255,255,.07);
+  display:flex;flex-direction:column;
+}
+.lcd-viewport{
+  position:relative;width:100%;aspect-ratio:4/3;border-radius:8px;overflow:hidden;
+  background:#040608;
+  border:1px solid #000;
+  box-shadow:inset 0 0 24px rgba(0,0,0,.9);
+  display:grid;place-items:center;
+}
+.lcd-viewport::after{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(132deg,rgba(255,255,255,.045) 0%,transparent 34%,transparent 100%);
+}
+#screen{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block}
+#screen:not([src]){visibility:hidden}
+#placeholder{
+  text-align:center;padding:24px;color:#6c7686;
+  font:600 13px/1.7 ui-monospace,monospace;letter-spacing:.08em;
+}
+#placeholder strong{display:block;font-size:18px;color:#99a4b5;letter-spacing:.2em;margin-bottom:6px}
+.lcd-osd{
+  position:absolute;right:10px;bottom:8px;z-index:3;pointer-events:none;
+  display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;
+}
+.osd-chip{
+  padding:2px 7px;border-radius:4px;font:600 10px/1.3 ui-monospace,monospace;
+  background:rgba(8,10,14,.74);border:1px solid rgba(255,255,255,.14);color:#c9d4e2;
+  backdrop-filter:blur(4px);
+}
+.lcd-chin{
+  display:flex;justify-content:space-between;align-items:center;padding:8px 4px 0;
+  font-size:11px;color:#7f8999;
+}
+.lcd-chin .lumix-mark{letter-spacing:.26em;font-weight:700;color:#9aa3b2;font-size:11px}
+
+/* Right Vulcanite Leatherette Thumb Grip */
+.grip{
+  position:relative;border-radius:16px;padding:16px 14px;
+  background:
+    radial-gradient(rgba(255,255,255,.04) 1px,transparent 0) 0 0/6px 6px,
+    radial-gradient(rgba(0,0,0,.45) 1px,transparent 0) 3px 3px/6px 6px,
+    linear-gradient(155deg,#1c1f24 0%,#121418 60%,#0c0d10 100%);
+  border:1px solid #2e3440;
+  box-shadow:inset 0 2px 10px rgba(0,0,0,.75),inset 1px 0 0 rgba(255,255,255,.06);
+  display:flex;flex-direction:column;justify-content:space-between;gap:14px;
+}
+.grip-row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.grip-row.center{justify-content:center}
+
+/* Sculpted Circular D-Pad Control Wheel */
+.wheel-wrap{
+  position:relative;width:196px;height:196px;margin:2px auto;border-radius:50%;
+  background:conic-gradient(from 0deg,#393f4b,#1e2229,#454c5a,#1b1e24,#393f4b);
+  padding:8px;
+  box-shadow:
+    0 10px 22px rgba(0,0,0,.85),
+    inset 0 2px 2px rgba(255,255,255,.18),
+    inset 0 -3px 6px rgba(0,0,0,.8);
+}
+.wheel-ring{
+  position:relative;width:100%;height:100%;border-radius:50%;
+  background:radial-gradient(circle,#1c2028 0%,#262b35 66%,#14171d 100%);
+  border:1px solid #101216;
+  box-shadow:inset 0 2px 8px rgba(0,0,0,.85);
+}
+.dkey{
+  position:absolute;width:54px;height:44px;border:none;background:transparent;
+  color:#d7e0ec;font-size:16px;font-weight:700;cursor:pointer;border-radius:10px;
+  display:grid;place-items:center;transition:color .08s,background .08s,transform .06s;
+}
+.dkey:hover:not(:disabled){color:#fff;background:rgba(255,255,255,.07)}
+.dkey:active:not(:disabled),.dkey.active{color:var(--amber);background:rgba(245,183,73,.15);transform:scale(.93)}
+.dkey:disabled{opacity:.35;cursor:not-allowed}
+.dkey.up{top:4px;left:50%;transform:translateX(-50%)}
+.dkey.down{bottom:4px;left:50%;transform:translateX(-50%)}
+.dkey.left{left:4px;top:50%;transform:translateY(-50%);width:44px;height:54px}
+.dkey.right{right:4px;top:50%;transform:translateY(-50%);width:44px;height:54px}
+.dkey.up:active:not(:disabled),.dkey.up.active{transform:translateX(-50%) scale(.93)}
+.dkey.down:active:not(:disabled),.dkey.down.active{transform:translateX(-50%) scale(.93)}
+.dkey.left:active:not(:disabled),.dkey.left.active{transform:translateY(-50%) scale(.93)}
+.dkey.right:active:not(:disabled),.dkey.right.active{transform:translateY(-50%) scale(.93)}
+
+.menu-set{
+  position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+  width:76px;height:76px;border-radius:50%;
+  background:radial-gradient(circle at 38% 30%,#3d4452 0%,#1f232b 65%,#13161b 100%);
+  border:2px solid #0e1014;
+  box-shadow:0 5px 12px rgba(0,0,0,.85),inset 0 2px 2px rgba(255,255,255,.18);
+  color:#f2f6fb;font:800 10px/1.25 system-ui,sans-serif;letter-spacing:.06em;
+  cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  transition:transform .06s,box-shadow .06s,color .08s;
+}
+.menu-set:hover:not(:disabled){filter:brightness(1.12)}
+.menu-set:active:not(:disabled),.menu-set.active{
+  transform:translate(-50%,-48%);
+  box-shadow:0 2px 4px rgba(0,0,0,.9),inset 0 3px 8px rgba(0,0,0,.75);
+  color:var(--amber);
+}
+.menu-set:disabled{opacity:.42;cursor:not-allowed}
+
+.fn-strip{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.fn-strip .cam-btn{min-width:0;height:34px;border-radius:10px;font-size:11px}
+
+/* ── Bottom Engineering Deck (Telemetry + Logs) ── */
+.eng-deck{
+  margin-top:14px;
+  background:linear-gradient(180deg,#161a21,#111419);
+  border:1px solid #282e39;border-radius:12px;padding:12px 14px;
+}
+.eng-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tab-btn{
+  padding:4px 10px;border-radius:6px;font:600 11px/1 system-ui,sans-serif;
+  background:#1c212b;border:1px solid #2e3645;color:#9aa4b4;cursor:pointer;
+}
+.tab-btn[aria-pressed="true"]{color:#8ec0ff;border-color:#4477be;background:#162336}
+.shortcuts{font-size:11px;color:#7e8898}
+.shortcuts kbd{
+  display:inline-block;padding:1px 5px;border-radius:4px;font:600 10px ui-monospace,monospace;
+  background:#1f242e;border:1px solid #353e4e;color:#c7d1e0;margin:0 1px;
+}
+pre#log-output{
+  margin:0;padding:10px 12px;max-height:190px;min-height:72px;overflow:auto;
+  border-radius:8px;background:#0a0d11;border:1px solid #1f2530;
+  color:#b9c7da;font:11.5px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace;
+  white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;
+}
+
+@media(max-width:1060px){
+  .top-plate{grid-template-columns:1fr 1fr}
+  .rear-brow{grid-template-columns:1fr}
+  .brow-left,.brow-right{justify-content:center}
+  .rear-main{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <!-- Top Session Control Dock -->
+  <header class="dock">
+    <div class="dock-left">
+      <span class="brand-mini">LUMIX S1<span>LIVE</span></span>
+      <span id="state" class="pill" data-state="idle"><span class="dot"></span><span id="state-text">CONNECTING</span></span>
+      <span id="case" class="pill">会话 —</span>
+      <span id="safety" class="pill" data-clean="true">🛡 安全基线正常</span>
+      <span id="profile-pill" class="pill">GPU080</span>
+    </div>
+    <div class="dock-right">
+      <button class="dock-btn primary" data-action="start" disabled>▶ 启动</button>
+      <button class="dock-btn" id="pause" data-action="pause" disabled>Ⅱ 暂停</button>
+      <button class="dock-btn" data-action="restart" disabled>↻ 重启</button>
+      <button class="dock-btn danger" data-action="stop" disabled>■ 停止</button>
+      <button class="dock-btn accent" id="auto-setup" data-action="auto-setup" disabled title="自动按真实按键走完时区/地区/日期首次设置进入拍摄 HUD">⚡ 自动首次设置</button>
+      <button class="dock-btn" data-action="screenshot" disabled>📷 截图</button>
+      <a class="dock-btn" id="shot" href="/api/screenshot" download hidden>⬇ 下载截图</a>
+      <select class="dock-sel" id="hold" title="按键按住脉冲时长">
+        <option value="200">脉冲 200ms</option>
+        <option value="350">脉冲 350ms</option>
+        <option value="650" selected>脉冲 650ms（推荐）</option>
+        <option value="1200">脉冲 1.2s</option>
+        <option value="2500">长按 2.5s</option>
+      </select>
+    </div>
+  </header>
+
+  <p id="notice" role="status">点击「▶ 启动」冷启动独立盘 GPU080 虚拟机；画面出现后可手动操作或点「⚡ 自动首次设置」。</p>
+
+  <!-- Skeuomorphic Lumix S1 Camera Body -->
+  <section class="camera" aria-label="Panasonic Lumix S1 Camera Body">
+
+    <!-- 1. TOP PLATE -->
+    <div class="top-plate">
+      <!-- Drive Mode Dial -->
+      <div class="plate-group">
+        <div class="plate-label"><span>DRIVE MODE DIAL</span><span class="idx">▼</span></div>
+        <div class="dial-bank" role="group" aria-label="驱动模式拨盘">
+          <button class="dial-btn" data-dial="drive" data-pos="single" aria-pressed="true" disabled>S</button>
+          <button class="dial-btn" data-dial="drive" data-pos="burst" aria-pressed="false" disabled>连拍</button>
+          <button class="dial-btn" data-dial="drive" data-pos="self" aria-pressed="false" disabled>⏱10</button>
+          <button class="dial-btn" data-dial="drive" data-pos="post_focus" aria-pressed="false" disabled>PF</button>
+        </div>
+      </div>
+
+      <!-- PASM Mode Dial -->
+      <div class="plate-group">
+        <div class="plate-label"><span>MODE DIAL</span><span class="idx">▼</span></div>
+        <div class="dial-bank" role="group" aria-label="拍摄模式拨盘">
+          <button class="dial-btn" data-dial="mode" data-pos="ia" aria-pressed="false" disabled>iA</button>
+          <button class="dial-btn" data-dial="mode" data-pos="p" aria-pressed="true" disabled>P</button>
+          <button class="dial-btn" data-dial="mode" data-pos="a" aria-pressed="false" disabled>A</button>
+          <button class="dial-btn" data-dial="mode" data-pos="s" aria-pressed="false" disabled>S</button>
+          <button class="dial-btn" data-dial="mode" data-pos="m" aria-pressed="false" disabled>M</button>
+          <button class="dial-btn" data-dial="mode" data-pos="movie" aria-pressed="false" disabled>🎬</button>
+          <button class="dial-btn" data-dial="mode" data-pos="c1" aria-pressed="false" disabled>C1</button>
+          <button class="dial-btn" data-dial="mode" data-pos="c2" aria-pressed="false" disabled>C2</button>
+        </div>
+      </div>
+
+      <!-- Top Illuminated Sub-LCD -->
+      <div class="sub-lcd" aria-label="肩屏状态">
+        <div class="sub-lcd-top">
+          <span class="sub-lcd-mode" id="sub-mode">P</span>
+          <span id="sub-drive">SINGLE</span>
+          <span id="sub-lock">UNLOCK</span>
+        </div>
+        <div class="sub-lcd-grid">
+          <span>FPS <b id="sub-fps">0.0</b></span>
+          <span>BATCH <b id="sub-batch">—</b></span>
+          <span>NVMe R <b id="sub-rd">0</b></span>
+          <span>NVMe W <b id="sub-wr">0</b></span>
+        </div>
+      </div>
+
+      <!-- Top-Right WB/ISO/EV/REC + 2-Stage Shutter -->
+      <div class="shutter-deck">
+        <div class="top-keys">
+          <button class="tkey" data-key="wb" title="WB 白平衡 (快捷键 W)" disabled>WB</button>
+          <button class="tkey iso" data-key="iso" title="ISO 感光度 (快捷键 I)" disabled>ISO</button>
+          <button class="tkey" data-key="ev" title="曝光补偿 +/- (快捷键 E)" disabled>+/-</button>
+          <button class="tkey rec" data-key="rec" title="REC 录像 (快捷键 R)" disabled><span></span>REC</button>
+        </div>
+        <div class="shutter-housing" title="两段式快门：外环 HALF 半按（从菜单返回 HUD），中心 FULL 全按">
+          <button class="shutter-half" data-key="shutter_half" disabled>HALF</button>
+          <button class="shutter-full" data-key="shutter_full" disabled>FULL</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. REAR BROW (EVF + Top Rear Buttons & Levers) -->
+    <div class="rear-brow">
+      <div class="brow-left">
+        <button class="cam-btn" data-key="lvf" title="LVF / LCD 切换" disabled>LVF<small>取景器</small></button>
+        <button class="cam-btn play" data-key="play" title="回放 (快捷键 P)" disabled>▶<small>PLAY</small></button>
+      </div>
+
+      <div class="evf">
+        <div class="evf-glass"></div>
+        <div class="evf-brand"><strong>LUMIX</strong><span>DC-S1 · LIVE EVF</span></div>
+        <span class="power-led" id="power-led"></span>
+      </div>
+
+      <div class="brow-right">
+        <button class="cam-btn" data-key="fn1" title="Fn1 自定义键" disabled>Fn1</button>
+        <button class="cam-btn afon" data-key="af_on" title="AF-ON / AF-AE LOCK" disabled>AF<small>ON</small></button>
+        <div class="lever-box" title="机身 LOCK 拨杆（拨到右侧为锁定）">
+          <span class="lever-label">LOCK</span>
+          <button class="lever-btn" id="sw-lock" data-switch="lock" aria-pressed="false" disabled></button>
+        </div>
+        <div class="lever-box" title="镜头释放按钮（按住释放卡口开关）">
+          <span class="lever-label">LENS</span>
+          <button class="lever-btn" id="sw-lens" data-switch="lens_release" aria-pressed="false" disabled></button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. REAR MAIN (4:3 LCD + Vulcanite Thumb Grip) -->
+    <div class="rear-main">
+      <!-- Gorilla-Glass 4:3 LCD -->
+      <div class="lcd-bezel">
+        <div class="lcd-viewport">
+          <div id="placeholder">
+            <strong>LUMIX S1</strong>
+            POWER OFF · 点击上方「▶ 启动」冷启动原厂系统
+          </div>
+          <img id="screen" alt="Lumix S1 Live Guest LCD">
+          <div class="lcd-osd">
+            <span class="osd-chip" id="osd-res">—</span>
+            <span class="osd-chip" id="osd-age">帧 0</span>
+          </div>
+        </div>
+        <div class="lcd-chin">
+          <span class="lumix-mark">PANASONIC · FULL-FRAME</span>
+          <span id="lcd-status">GPU080 真实帧发布表面</span>
+        </div>
+      </div>
+
+      <!-- Vulcanite Leatherette Right Thumb Grip -->
+      <div class="grip">
+        <div class="grip-row">
+          <button class="cam-btn round" data-key="q_menu" title="Q 快捷菜单 (快捷键 Q)" disabled>Q<small>MENU</small></button>
+          <button class="cam-btn" data-key="disp" title="DISP. 显示切换 (快捷键 D)" disabled>DISP.<small>显示</small></button>
+          <button class="cam-btn round" data-key="back" title="↩ 返回 / 取消 (快捷键 Esc / Backspace)" disabled>↩<small>BACK</small></button>
+        </div>
+
+        <!-- Circular D-Pad Control Wheel -->
+        <div class="wheel-wrap" aria-label="方向拨轮与 MENU/SET">
+          <div class="wheel-ring">
+            <button class="dkey up" data-key="up" title="上 (↑)" disabled>▲</button>
+            <button class="dkey down" data-key="down" title="下 (↓)" disabled>▼</button>
+            <button class="dkey left" data-key="left" title="左 (←)" disabled>◀</button>
+            <button class="dkey right" data-key="right" title="右 (→)" disabled>▶</button>
+            <button class="menu-set" data-key="enter" title="MENU / SET (Enter)" disabled>MENU<br>/ SET</button>
+          </div>
+        </div>
+
+        <!-- Bottom Fn & Delete Buttons -->
+        <div class="fn-strip">
+          <button class="cam-btn" data-key="fn2" title="Fn2" disabled>Fn2</button>
+          <button class="cam-btn" data-key="fn3" title="Fn3" disabled>Fn3</button>
+          <button class="cam-btn" data-key="fn4" title="Fn4" disabled>Fn4</button>
+          <button class="cam-btn" data-key="delete" title="🗑 删除 (快捷键 Delete)" disabled>🗑<small>DEL</small></button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Engineering Telemetry & Logs -->
+  <section class="eng-deck">
+    <div class="eng-head">
+      <div class="tabs" role="group" aria-label="日志分类">
+        <button class="tab-btn" data-log="boot" aria-pressed="true">Boot</button>
+        <button class="tab-btn" data-log="gpu" aria-pressed="false">GPU</button>
+        <button class="tab-btn" data-log="input" aria-pressed="false">Input</button>
+        <button class="tab-btn" data-log="uart" aria-pressed="false">UART</button>
+        <button class="tab-btn" data-log="exceptions" aria-pressed="false">Safety / Alerts</button>
+      </div>
+      <div class="shortcuts">
+        快捷键：<kbd>↑↓←→</kbd> 方向 · <kbd>Enter</kbd> MENU/SET · <kbd>Space</kbd> HALF · <kbd>Shift+Space</kbd> FULL · <kbd>Q</kbd> <kbd>D</kbd> <kbd>P</kbd> <kbd>R</kbd> <kbd>I</kbd> <kbd>W</kbd> <kbd>E</kbd> · <kbd>Esc</kbd> BACK
+      </div>
+    </div>
+    <pre id="log-output">等待本地服务连接…</pre>
+  </section>
+</div>
+
+<script>
+const $=id=>document.getElementById(id), img=$('screen'), notice=$('notice');
+const keyShortcuts={
+  Enter:'enter', ArrowUp:'up', ArrowDown:'down', ArrowLeft:'left', ArrowRight:'right',
+  Escape:'back', Backspace:'back', Delete:'delete', q:'q_menu', Q:'q_menu', d:'disp', D:'disp',
+  p:'play', P:'play', r:'rec', R:'rec', i:'iso', I:'iso', w:'wb', W:'wb', e:'ev', E:'ev'
+};
+const stateLabels={idle:'IDLE',starting:'STARTING',running:'RUNNING',paused:'PAUSED',stopping:'STOPPING',stopped:'STOPPED',error:'ERROR'};
+const driveLabels={single:'SINGLE',burst:'BURST',self:'SELF 10s',post_focus:'POST-F'};
+let session=null, online=false, busy=false, keyBusy=false, focused=true, lastFrame=null, selectedLog='boot';
+let pollTimer=null, polling=false, pageActive=true;
+const pressedCodes=new Set();
+
+async function api(url, opt={}){
+  const r=await fetch(url,{...opt,headers:{'Content-Type':'application/json'},cache:'no-store'});
+  const data=await r.json();
+  if(!r.ok) throw new Error(data.error || ('HTTP '+r.status));
+  return data;
+}
+
+function canInput(){
+  return online && focused && !busy && !keyBusy && session?.state==='running' && !session.error && !document.hidden;
+}
+
+function syncControls(){
+  const st=session?.state || 'idle';
+  const paused=st==='paused';
+  const inputOk=canInput();
+  const supportedKeys=new Set(session?.supported_keys || []);
+  document.querySelectorAll('[data-key]').forEach(b=>{
+    const ok = inputOk && (!supportedKeys.size || supportedKeys.has(b.dataset.key));
+    b.disabled = !ok;
+  });
+  const swOk = online && !busy && (st==='running' || paused) && !session?.error && (session?.backend==='gpu080');
+  document.querySelectorAll('[data-switch],[data-dial]').forEach(b=>b.disabled=!swOk);
+
+  $('pause').textContent = paused ? '▶ 继续' : 'Ⅱ 暂停';
+  const allowed={
+    start:['idle','stopped','error'].includes(st),
+    pause:st==='running'||paused,
+    restart:['running','paused','stopped','error'].includes(st),
+    stop:['starting','running','paused','error'].includes(st),
+    screenshot:!!session?.frame?.png,
+    'auto-setup':st==='running' && !session?.auto_setup_running && session?.backend==='gpu080',
+  };
+  document.querySelectorAll('[data-action]').forEach(b=>{
+    b.disabled = !online || busy || !allowed[b.dataset.action];
+  });
+}
+
+function renderLogs(){
+  const rows=session?.web?.logs?.[selectedLog] || [];
+  const text=rows.length
+    ? rows.map(r=>new Date(r.at*1000).toLocaleTimeString()+'  '+r.text).join('\n')
+    : '此分类暂无事件。';
+  if($('log-output').textContent!==text) $('log-output').textContent=text;
+}
+
+function render(s){
+  session=s; online=true;
+  const st=s.state||'idle';
+  $('state').setAttribute('data-state', st);
+  $('state-text').textContent = stateLabels[st] || st;
+  $('power-led').classList.toggle('on', st==='running'||st==='starting');
+  $('case').textContent = '会话 ' + (s.case && s.case!=='pending' ? s.case : '—');
+  if(s.web?.profile) $('profile-pill').textContent = s.web.profile;
+
+  const alerts=s.safety_alerts || [];
+  $('safety').setAttribute('data-clean', String(alerts.length===0));
+  $('safety').textContent = alerts.length ? ('⚠ 安全警报: '+alerts.length) : '🛡 安全基线正常';
+
+  // Sub-LCD telemetry
+  const mode=(s.dials?.mode||'p').toUpperCase();
+  const drive=s.dials?.drive||'single';
+  const locked=!!s.switches?.lock;
+  $('sub-mode').textContent = mode==='MOVIE' ? '🎬' : mode;
+  $('sub-drive').textContent = driveLabels[drive] || drive.toUpperCase();
+  $('sub-lock').textContent = locked ? 'LOCKED' : 'UNLOCK';
+  $('sub-fps').textContent = (s.fps ?? 0).toFixed(1);
+  $('sub-batch').textContent = s.frame?.batch ?? '—';
+  const stg=s.storage_stats || {};
+  $('sub-rd').textContent = stg.rd_bytes ? (stg.rd_bytes/1048576).toFixed(1)+'M' : String(stg.rd_operations||0);
+  $('sub-wr').textContent = stg.wr_bytes ? (stg.wr_bytes/1024).toFixed(0)+'K' : String(stg.wr_operations||0);
+
+  // Sync levers & dials pressed state
+  if(s.switches){
+    $('sw-lock').setAttribute('aria-pressed', String(!!s.switches.lock));
+    $('sw-lens').setAttribute('aria-pressed', String(!!s.switches.lens_release));
+  }
+  if(s.dials){
+    document.querySelectorAll('[data-dial]').forEach(b=>{
+      b.setAttribute('aria-pressed', String(s.dials[b.dataset.dial]===b.dataset.pos));
+    });
+  }
+
+  // Live LCD frame
+  const age=s.frame_age_ms==null ? null : Math.max(0, Math.round(s.frame_age_ms));
+  $('osd-age').textContent = '帧 ' + (s.frame_count||0) + (age!==null ? ' · '+age+'ms' : '');
+  const id=s.frame?.png ? JSON.stringify([s.case, s.frame_count, s.frame.batch]) : null;
+  if(id && id!==lastFrame){
+    img.src = '/api/frame?case='+encodeURIComponent(s.case)+'&n='+encodeURIComponent(s.frame_count);
+    lastFrame = id;
+  }
+  if(!id){
+    img.removeAttribute('src'); lastFrame=null; $('osd-res').textContent='—';
+    $('placeholder').hidden=false;
+    $('placeholder').innerHTML = st==='starting'
+      ? '<strong>BOOTING...</strong>正在加载原厂 NAND 并初始化 GPU080（约 15–20 秒出首帧）'
+      : '<strong>LUMIX S1</strong>POWER OFF · 点击上方「▶ 启动」冷启动原厂系统';
+  } else {
+    $('placeholder').hidden=true;
+  }
+  $('lcd-status').textContent = s.error
+    ? ('故障（旧帧）：' + String(s.error).slice(0,110))
+    : (st==='paused' ? '已暂停 · 显示保留帧' : (s.auto_setup_running ? '⚡ 正在执行自动首次设置…' : 'GPU080 真实帧发布表面'));
+
+  syncControls();
+  renderLogs();
+}
+
+async function runAction(name){
+  if(busy) return;
+  if(name==='pause' && session?.state==='paused') name='resume';
+  busy=true; syncControls();
+  try{
+    const res=await api('/api/'+name, {method:'POST', body:'{}'});
+    if(name==='screenshot'){
+      $('shot').hidden=false;
+      notice.textContent='截图已保存：'+res.screenshot;
+    } else if(name==='auto-setup'){
+      notice.textContent=res.message || '自动首次设置已启动';
+    } else {
+      notice.textContent='操作「'+name+'」完成。';
+      if(res.state) render({...res, web:session?.case===res.case ? session?.web : null});
+    }
+  }catch(err){
+    notice.textContent='操作失败：'+err.message;
+  }finally{
+    busy=false; syncControls();
+  }
+}
+
+async function pressKey(k, btnEl){
+  if(!canInput()) return;
+  keyBusy=true; syncControls();
+  if(btnEl) btnEl.classList.add('active');
+  const hold_ms = Number($('hold').value) || 650;
+  try{
+    await api('/api/key', {method:'POST', body:JSON.stringify({key:k, hold_ms})});
+    notice.textContent='已触发真实按键：'+k+' ('+hold_ms+' ms)';
+  }catch(err){
+    notice.textContent='按键失败：'+err.message;
+  }finally{
+    if(btnEl) btnEl.classList.remove('active');
+    keyBusy=false; syncControls();
+  }
+}
+
+async function toggleSwitch(swId, btnEl){
+  const next = btnEl.getAttribute('aria-pressed') !== 'true';
+  try{
+    const res = await api('/api/switch', {method:'POST', body:JSON.stringify({switch:swId, on:next})});
+    btnEl.setAttribute('aria-pressed', String(res.on));
+    notice.textContent='拨杆 '+swId+' → '+(res.on ? 'ON' : 'OFF');
+  }catch(err){
+    notice.textContent='拨杆切换失败：'+err.message;
+  }
+}
+
+async function selectDial(dialId, pos){
+  try{
+    await api('/api/dial', {method:'POST', body:JSON.stringify({dial:dialId, position:pos})});
+    notice.textContent='拨盘 '+dialId+' → '+pos.toUpperCase();
+  }catch(err){
+    notice.textContent='拨盘设置失败：'+err.message;
+  }
+}
+
+function releaseAll(){
+  const body=new Blob(['{}'],{type:'application/json'});
+  if(!navigator.sendBeacon || !navigator.sendBeacon('/api/release', body))
+    fetch('/api/release',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}',keepalive:true}).catch(()=>{});
+}
+
+document.querySelectorAll('[data-action]').forEach(b=>b.onclick=()=>runAction(b.dataset.action));
+document.querySelectorAll('[data-key]').forEach(b=>b.onclick=()=>pressKey(b.dataset.key, b));
+document.querySelectorAll('[data-switch]').forEach(b=>b.onclick=()=>toggleSwitch(b.dataset.switch, b));
+document.querySelectorAll('[data-dial]').forEach(b=>b.onclick=()=>selectDial(b.dataset.dial, b.dataset.pos));
+document.querySelectorAll('[data-log]').forEach(b=>{
+  b.onclick=()=>{
+    selectedLog=b.dataset.log;
+    document.querySelectorAll('[data-log]').forEach(t=>t.setAttribute('aria-pressed', String(t===b)));
+    renderLogs();
+  };
+});
+
+window.addEventListener('keydown', e=>{
+  if(e.repeat || e.target?.closest?.('input,select,textarea')) return;
+  const code = e.code || e.key;
+  if(pressedCodes.has(code)) return;
+  let k = null;
+  if(e.code==='Space') k = e.shiftKey ? 'shutter_full' : 'shutter_half';
+  else k = keyShortcuts[e.key];
+  if(!k || !canInput()) return;
+  pressedCodes.add(code);
+  e.preventDefault();
+  const btn = document.querySelector('[data-key="'+k+'"]');
+  pressKey(k, btn);
+});
+window.addEventListener('keyup', e=>{pressedCodes.delete(e.code || e.key);});
+window.addEventListener('blur', ()=>{focused=false; pressedCodes.clear(); syncControls(); releaseAll();});
+window.addEventListener('focus', ()=>{focused=true; syncControls();});
+document.addEventListener('visibilitychange', ()=>{if(document.hidden){pressedCodes.clear(); syncControls(); releaseAll();}});
+window.addEventListener('pagehide', ()=>{pageActive=false; pressedCodes.clear(); clearTimeout(pollTimer); pollTimer=null; releaseAll();});
+window.addEventListener('pageshow', ()=>{pageActive=true; focused=true; if(!polling && !pollTimer) poll();});
+img.addEventListener('load', ()=>{$('osd-res').textContent=img.naturalWidth+'×'+img.naturalHeight;});
+
+async function poll(){
+  if(polling || !pageActive) return;
+  polling=true; pollTimer=null;
+  try{
+    render(await api('/api/status'));
+  }catch(err){
+    online=false; syncControls();
+    $('state').setAttribute('data-state','offline');
+    $('state-text').textContent='OFFLINE';
+  }finally{
+    polling=false;
+    if(pageActive) pollTimer=setTimeout(poll, 280);
+  }
+}
+poll();
+</script>
+</body>
+</html>
