@@ -4,7 +4,6 @@
 !/.gitignore
 !/LICENSE
 !/*.md
-!/notes/
 !/s1-emulator/
 !/s1-emulator-live/
 !/s1-tools/

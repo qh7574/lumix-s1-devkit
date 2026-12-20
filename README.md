@@ -50,7 +50,6 @@ lumix-s1-devkit/
 │   ├── reverse-utils/           # 逆向分析与帧缓冲诊断脚本（lumix_ram_dump.py 等）
 │   └── firmware/                # [本地, gitignored] 本地原厂固件输入（stock/）与构建产物（out/）
 │
-├── notes/                       # 逆向研究笔记、阶段进展与独立硬件安全审计报告
 ├── CURRENT.md / ROADMAP.md      # 当前项目进度与长期验收判据
 ├── AGENTS.md                    # 协作约定与工作区操作边界
 └── LICENSE                      # 开源许可证
