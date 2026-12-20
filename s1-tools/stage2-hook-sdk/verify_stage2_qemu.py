@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""End-to-end GPU080 QEMU verification of Stage-2 Core + Dynamic Hooks + .s1p Plugins.
+"""End-to-end GPU080 QEMU verification of Stage-2 Core v2 + Dynamic Hooks + .s1p Plugins.
 
-Boots the FROZEN Stage-1 NAND image with nvme_stage2.raw (A:\\S1_DK.BIN +
+Boots the hardened Stage-1 NAND image with nvme_stage2.raw (A:\\S1_DK.BIN +
 S1_PLUG.LST + KEYMON.S1P + CHAIN.S1P) and verifies:
-  1. Stage-1 loads Stage-2 Core ("OKS1") cleanly with BootGuard.fails == 0
-  2. Runtime inline-hook + exact byte-restore self-test passes on 0x0040A930
+  1. Stage-1 loads Stage-2 Core ("OKS1") cleanly with ABI 2.0 CRC32 + SHA-256 verification
+  2. No boot-time live self-test patching of stock functions (unhook_test_ok == 0)
   3. Both .s1p plugins load from A:\\S1_PLUG.LST (plugins_loaded == 2, failed == 0)
-  4. Dynamic Hook Engine installs 3 hooks across 2 sites (0x400F52 x2 chained + 0x403D6E x1 BL)
-  5. Live RAM instructions at 0x400F52 & 0x403D6E are rewritten to Thumb-2 B.W / BL
+  4. Dynamic Hook Engine installs 3 hooks across 2 4-byte aligned (%4==0) sites (0x00403D74 x2 + 0x0040450C x1)
+  5. Live RAM instructions at 0x00403D74 & 0x0040450C are atomically rewritten to Thumb-2 BL
   6. Real physical QOM button presses flow through KEYMON -> CHAIN -> Trampoline -> Stock,
      with keymon_disp_calls == chain_disp_calls > 0 and key_ring[] populated!
 """

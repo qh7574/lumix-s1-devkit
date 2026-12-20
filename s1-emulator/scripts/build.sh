@@ -1,16 +1,17 @@
 #!/bin/bash
-# Build the S1 research QEMU inside WSL (run as root).
+# Build the S1 research QEMU inside WSL/Linux.
 #
-#   wsl -d Ubuntu-24.04 -u root -- bash /mnt/e/Project/S1/_scratch/qemu_harness/build.sh
+#   bash s1-emulator/scripts/build.sh
 #
 # Re-running is safe: patches are idempotent and an existing build tree is
 # reused.  Pass "reconfigure" as $1 to force a fresh configure.
 set -euo pipefail
 
-SRC=${S1_QEMU_SRC:-/root/s1/qemu-src}
+ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+SRC=${S1_QEMU_SRC:-$ROOT/s1-emulator/qemu-src}
 PREFIX=${S1_QEMU_PREFIX:-/root/s1/qemu-install}
-UP=/mnt/e/Project/S1/_scratch/upstream/s5-emulator/qemu
-HARNESS=/mnt/e/Project/S1/_scratch/qemu_harness
+UP=${S1_UPSTREAM_QEMU:-$ROOT/_scratch/upstream/s5-emulator/qemu}
+HARNESS=${S1_HARNESS_DIR:-$ROOT/_scratch/qemu_harness}
 JOBS=$(nproc)
 
 echo "== SP804 S5 extensions =="

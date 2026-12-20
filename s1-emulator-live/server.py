@@ -331,9 +331,11 @@ def main(argv=None):
     if args.stage2:
         root = Path(__file__).resolve().parents[1]
         if args.nand is None:
-            args.nand = root / "_scratch/s1-stage1-proto/candidate_stage1.bin"
+            safe_nand = root / "_scratch/s1-updater-proto/candidate_stage1_safe.bin"
+            args.nand = safe_nand if safe_nand.is_file() else (root / "_scratch/s1-stage1-proto/candidate_stage1.bin")
         if args.seed is None:
-            args.seed = root / "_scratch/s1-stage2-proto/nvme_stage2.raw"
+            safe_seed = root / "_scratch/s1-updater-proto/nvme_stage2_backup.raw"
+            args.seed = safe_seed if safe_seed.is_file() else (root / "_scratch/s1-stage2-proto/nvme_stage2.raw")
     try:
         # Validate the bind address before constructing the session.
         server = create_server(args.host, args.port, None)

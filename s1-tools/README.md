@@ -12,12 +12,13 @@
   - `s1_safe_gate.c` / `s1_v24_gate_table.h`：机内 5,220 B Safe-To-Flash 硬门禁 v2（52/52 非 `program` 分区 SHA-256 锁 + 15 个零缺口保护区 + 12 项攻击拦截自测）。
   - `backup_plugin.c`：`BACKUP.S1P` v2（512 KiB 全 EEPROM 零 TOCTOU 流式快照 + 非破坏式保护 + CRC32/SHA-256 校验尾）。
 - `reverse-utils/`：逆向与帧缓冲诊断脚本（`lumix_ram_dump.py`、`s1_qemu_framebuffer.py` 等）。
-- `firmware/`（gitignored）：本地固件输入（`stock/`）与构建输出（`out/`）。
+- `firmware/`（gitignored）：本地固件输入（`stock/`）与构建输出（`out/`，含实机拷卡目录 `out/sd_card/`；注意 `candidate_stage1_safe.bin` 仅限 QEMU，切勿直接用于真机）。
 
 ## 常用命令
 
 ```bash
-# 一键编译 Stage-1 + Stage-2 + Safe-Gate v2 + BACKUP.S1P 并跑全套 12 项宿主门禁攻击拦截测试
+# 一键编译 Stage-1 + Stage-2 + Safe-Gate v2 + BACKUP.S1P、跑 12 项宿主门禁拦截测试并导出实机拷卡目录
+export S1_AES5_KEY="<32-hex-chars>"
 python3 -B s1-tools/updater-safe-gate/build_safe_updater.py
 
 # Stage-2 Hook 引擎宿主单元测试

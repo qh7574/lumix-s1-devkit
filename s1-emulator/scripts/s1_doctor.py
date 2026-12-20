@@ -16,9 +16,9 @@ import subprocess
 import sys
 from pathlib import Path
 
-ROOT = Path('/mnt/e/Project/S1')
-QEMU = os.environ.get('S1_QEMU', '/root/s1/qemu-install/bin/qemu-system-arm')
-SRC = Path(os.environ.get('S1_QEMU_SRC', '/root/s1/qemu-src'))
+ROOT = Path(__file__).resolve().parents[2]
+QEMU = os.environ.get('S1_QEMU', str(ROOT / 's1-emulator/bin/qemu-system-arm'))
+SRC = Path(os.environ.get('S1_QEMU_SRC', str(ROOT / 's1-emulator/qemu-src')))
 NAND_SIZE = 65536 * 2112
 RESULTS = []
 

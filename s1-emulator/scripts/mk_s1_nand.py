@@ -32,7 +32,7 @@ import struct
 import zlib
 from pathlib import Path
 
-ROOT = Path('/mnt/e/Project/S1')
+ROOT = Path(__file__).resolve().parents[2]
 PARTS = ROOT / '_scratch/s1_plain'
 TABLE_BASE, ENTRY, DATA_BASE = 0x2EC, 0x5C, 0x200
 PAGE_DATA, PAGE_PHYS, PAGES = 2048, 2112, 65536

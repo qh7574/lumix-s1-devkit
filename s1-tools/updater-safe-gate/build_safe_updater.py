@@ -314,19 +314,40 @@ def main() -> None:
         hdr_magic=S1_PLUGIN_HDR_MAGIC,
     )
     plug_lst = b"# DC-S1 V2.40 Card Plugin Startup List (v2)\r\nKEYMON.S1P\r\nCHAIN.S1P\r\nBACKUP.S1P\r\n"
+    card_files = [
+        ("S1_DK.BIN", (STAGE2_PROTO / "S1_DK.bin").read_bytes()),
+        ("S1_PLUG.LST", plug_lst),
+        ("KEYMON.S1P", (STAGE2_PROTO / "KEYMON.bin").read_bytes()),
+        ("CHAIN.S1P", (STAGE2_PROTO / "CHAIN.bin").read_bytes()),
+        ("BACKUP.S1P", backup_bin.read_bytes()),
+    ]
     nvme_out = PROTO_DIR / "nvme_stage2_backup.raw"
     shutil.copyfile(SEED_NVME, nvme_out)
-    inject_fat32_root_files(
-        nvme_out,
-        [
-            ("S1_DK.BIN", (STAGE2_PROTO / "S1_DK.bin").read_bytes()),
-            ("S1_PLUG.LST", plug_lst),
-            ("KEYMON.S1P", (STAGE2_PROTO / "KEYMON.bin").read_bytes()),
-            ("CHAIN.S1P", (STAGE2_PROTO / "CHAIN.bin").read_bytes()),
-            ("BACKUP.S1P", backup_bin.read_bytes()),
-        ],
-    )
+    inject_fat32_root_files(nvme_out, card_files)
     print(f"[OK] Prepared FAT32 NVMe backup test disk: {nvme_out.name}")
+
+    # Export clean, real-file (no symlinks) SD/CFexpress deployment directory under s1-tools/firmware/out/sd_card/
+    sd_root = ROOT / "s1-tools/firmware/out/sd_card"
+    step1_dir = sd_root / "step1_flash_firmware"
+    step2_dir = sd_root / "step2_card_plugins"
+    step1_dir.mkdir(parents=True, exist_ok=True)
+    step2_dir.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(upd_out, step1_dir / "S1___V24.bin")
+    for fname, fdata in card_files:
+        (step2_dir / fname).write_bytes(fdata)
+    sha_lines = []
+    for rel in [
+        "step1_flash_firmware/S1___V24.bin",
+        "step2_card_plugins/S1_DK.BIN",
+        "step2_card_plugins/S1_PLUG.LST",
+        "step2_card_plugins/KEYMON.S1P",
+        "step2_card_plugins/CHAIN.S1P",
+        "step2_card_plugins/BACKUP.S1P",
+    ]:
+        h = hashlib.sha256((sd_root / rel).read_bytes()).hexdigest()
+        sha_lines.append(f"{h}  {rel}")
+    (sd_root / "SHA256SUMS.txt").write_text("\n".join(sha_lines) + "\n", encoding="utf-8")
+    print(f"[OK] Exported clean SD/CFexpress deployment folder: {sd_root}")
 
 
 if __name__ == "__main__":
