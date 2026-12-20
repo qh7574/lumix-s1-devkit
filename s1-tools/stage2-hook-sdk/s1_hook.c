@@ -432,7 +432,10 @@ int s1_hook_bl(uint32_t callsite_addr, void *replacement, S1HookId *out_id, void
 }
 
 /* Inline hook strictly requires 4-byte aligned target starting with a single
- * 32-bit reloc-safe Thumb-2 instruction (atomic single-word patch, zero mid-insn PC hazard!). */
+ * 32-bit reloc-safe Thumb-2 instruction (atomic single-word patch, zero mid-insn PC hazard!).
+ * CAUTION (ARMv7-A §B3.17.1 CMODX): Replacing a non-branch prologue instruction (e.g. PUSH.W)
+ * with B.W without stopping peer cores is only safe on single-core/quiescent sites.
+ * Prefer s1_hook_bl() on 4-byte aligned BL callsites for all multi-core runtime hooks! */
 static int hook_inline_unlocked(uint32_t func_addr, void *replacement, S1HookId *out_id, void **next_fn_slot) {
     uint32_t target = func_addr & ~1u;
     if (!replacement || !out_id || !next_fn_slot || target == 0u)

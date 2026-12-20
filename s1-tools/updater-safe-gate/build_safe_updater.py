@@ -186,8 +186,6 @@ def compile_safe_gate() -> bytes:
 
     ld_path.write_text(
         f"""ENTRY(s1_safe_gate_entry)
-PROVIDE(s1_gate_resume_va = 0x005918E8 | 1);
-PROVIDE(s1_gate_reject_va = 0x005918A6 | 1);
 SECTIONS {{
   . = {VA_GATE_CAVE:#010x};
   .text : {{ *(.text.s1_safe_gate_entry) *(.text*) *(.rodata*) }}
@@ -314,16 +312,26 @@ def main() -> None:
         hdr_magic=S1_PLUGIN_HDR_MAGIC,
     )
     plug_lst = b"# DC-S1 V2.40 Card Plugin Startup List (v2)\r\nKEYMON.S1P\r\nCHAIN.S1P\r\nBACKUP.S1P\r\n"
-    card_files = [
+    # QEMU test disk loads all 3 plugins; real-camera SD card defaults to BACKUP.S1P ONLY (zero .text hooks!)
+    plug_lst_qemu = b"# DC-S1 V2.40 Card Plugin Startup List (v2 QEMU 3-plugin)\r\nKEYMON.S1P\r\nCHAIN.S1P\r\nBACKUP.S1P\r\n"
+    plug_lst_real = (
+        b"# DC-S1 V2.40 Physical Camera Safe First-Boot List (v2)\r\n"
+        b"# Default: BACKUP.S1P ONLY (zero runtime .text hooks; dumps 512 KiB S1_BAK.BIN).\r\n"
+        b"# Uncomment demo hook plugins below ONLY after S1_BAK.BIN is safely archived off-camera:\r\n"
+        b"BACKUP.S1P\r\n"
+        b"# KEYMON.S1P\r\n"
+        b"# CHAIN.S1P\r\n"
+    )
+    card_files_qemu = [
         ("S1_DK.BIN", (STAGE2_PROTO / "S1_DK.bin").read_bytes()),
-        ("S1_PLUG.LST", plug_lst),
+        ("S1_PLUG.LST", plug_lst_qemu),
         ("KEYMON.S1P", (STAGE2_PROTO / "KEYMON.bin").read_bytes()),
         ("CHAIN.S1P", (STAGE2_PROTO / "CHAIN.bin").read_bytes()),
         ("BACKUP.S1P", backup_bin.read_bytes()),
     ]
     nvme_out = PROTO_DIR / "nvme_stage2_backup.raw"
     shutil.copyfile(SEED_NVME, nvme_out)
-    inject_fat32_root_files(nvme_out, card_files)
+    inject_fat32_root_files(nvme_out, card_files_qemu)
     print(f"[OK] Prepared FAT32 NVMe backup test disk: {nvme_out.name}")
 
     # Export clean, real-file (no symlinks) SD/CFexpress deployment directory under s1-tools/firmware/out/sd_card/
@@ -333,7 +341,14 @@ def main() -> None:
     step1_dir.mkdir(parents=True, exist_ok=True)
     step2_dir.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(upd_out, step1_dir / "S1___V24.bin")
-    for fname, fdata in card_files:
+    card_files_real = [
+        ("S1_DK.BIN", (STAGE2_PROTO / "S1_DK.bin").read_bytes()),
+        ("S1_PLUG.LST", plug_lst_real),
+        ("KEYMON.S1P", (STAGE2_PROTO / "KEYMON.bin").read_bytes()),
+        ("CHAIN.S1P", (STAGE2_PROTO / "CHAIN.bin").read_bytes()),
+        ("BACKUP.S1P", backup_bin.read_bytes()),
+    ]
+    for fname, fdata in card_files_real:
         (step2_dir / fname).write_bytes(fdata)
     sha_lines = []
     for rel in [
@@ -347,6 +362,43 @@ def main() -> None:
         h = hashlib.sha256((sd_root / rel).read_bytes()).hexdigest()
         sha_lines.append(f"{h}  {rel}")
     (sd_root / "SHA256SUMS.txt").write_text("\n".join(sha_lines) + "\n", encoding="utf-8")
+    (sd_root / "README-CARD.txt").write_text(
+        "DC-S1 V2.40 实机两步部署卡目录（全部为真实文件，无符号链接）\n"
+        "================================================================\n\n"
+        "前置条件：\n"
+        "  - 机身已刷入跳过 ECDSA 验签的 V2.40 固件；\n"
+        "  - 满电原厂电池（强烈建议同时使用稳压假电池），刷机期间严禁断电或拔卡；\n"
+        "  - 切勿使用外层目录的 candidate_stage1_safe.bin（138 MB，仅限 QEMU，无 BCH ECC）。\n\n"
+        "重要真机硬件规则（dram_sleep LPDDR4 休眠保活）：\n"
+        "  - DC-S1 仅拨电源开关关机（不拔电池）会进入 dram_sleep，0x00130000..0x00F50000 留在内存中。\n"
+        "  - 虽然 Stage-1 已加入热启动自动重置未加载状态，但任何涉及：\n"
+        "      (1) 拔卡恢复 100% 纯原厂（撤销已安装的 .text Hook）、\n"
+        "      (2) 更换/更新卡内 S1_DK.BIN 或 .S1P 插件\n"
+        "    的操作，关机后【必须物理拔出电池（或断开假电池电源）静置 5 秒以上】强制冷启动！\n\n"
+        "第一步：刷入 Stage-1 + Safe-Gate v2 机身底座（先不放卡内插件！）\n"
+        "  1. 准备一张机内格式化好的空白 SD 或 CFexpress 卡。\n"
+        "  2. 只将 step1_flash_firmware/S1___V24.bin（90,226,176 字节）拷贝到存储卡根目录。\n"
+        "  3. 插卡开机 -> 进入回放或菜单版本显示启动升级（包内版本号 0x0241 > 0x0240）。\n"
+        "  4. 等待升级完成并自动重启：此时卡内无 S1_DK.BIN，Stage-1 走纯原厂回退路径；\n"
+        "     确认相机正常进入拍摄画面、按键/对焦/菜单一切正常。\n\n"
+        "第二步：部署卡内 Stage-2 核心与 512 KiB 全 EEPROM 备份插件（默认零 .text Hook！）\n"
+        "  1. 关机并拔电池静置 5 秒，拔卡在电脑上删除根目录的 S1___V24.bin。\n"
+        "  2. 将 step2_card_plugins/ 内的全部 5 个文件拷贝到存储卡根目录：\n"
+        "       - S1_DK.BIN    (Stage-2 核心与插件加载器)\n"
+        "       - S1_PLUG.LST  (默认仅启用 BACKUP.S1P，KEYMON/CHAIN 默认注释关闭)\n"
+        "       - BACKUP.S1P   (512 KiB 全量 EEPROM 备份，不覆盖已有备份)\n"
+        "       - KEYMON.S1P / CHAIN.S1P (示例插件，备份完成后可按需取消注释启用)\n"
+        "  3. 装回电池插卡开机，进界面后按一下方向键或确认键触发加载。\n"
+        "  4. 稍等 1~2 秒后关机拔电池拔卡插电脑检查：\n"
+        "     卡根目录应生成 S1_BAK.BIN，务必核对大小精确等于【524,352 字节】\n"
+        "     （512 KiB eep_ow_a/b/adj/fix 原始快照 + 64 B S1BK v2 CRC32/SHA-256 校验尾）。\n"
+        "     若因卡满等异常导致文件小于 524,352 B，请删除该残缺文件后重试。\n"
+        "     校验通过后请立即异地备份 S1_BAK.BIN！\n\n"
+        "安全逃生机制：\n"
+        "  - 若将来测试自定义插件出现异常：关机 -> 拔卡（或删除 S1_DK.BIN）->【物理拔电池 5 秒】\n"
+        "    -> 重新装电池开机，相机即刻 100% 恢复纯原厂启动。\n",
+        encoding="utf-8",
+    )
     print(f"[OK] Exported clean SD/CFexpress deployment folder: {sd_root}")
 
 

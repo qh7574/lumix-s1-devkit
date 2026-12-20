@@ -137,8 +137,37 @@ static int32_t ldr_read_dma(void *handle_28b, uint8_t *io, uint32_t len) {
     return n;
 }
 
+static void ldr_reset_unloaded_for_warm_wake(volatile S1BootstrapEnv *env, uint32_t cur_tick) {
+    /* On real hardware dram_sleep warm wake (power switch OFF/ON without pulling
+     * battery), 02_loader3 skips NAND reload of 03_program so 0x00DFC000 survives,
+     * while crt0 resets stock .data/.bss (rpc_ready=0, ui_tick=0). If Stage-2 was
+     * NOT loaded yet (no .text hooks installed), safely reset probe_attempts so
+     * inserting a card with S1_DK.BIN works on warm wake without writing stock RAM. */
+    volatile uint32_t *lock = (volatile uint32_t *)(uintptr_t)S1_LOADER_LOCK_VA;
+    if (__sync_lock_test_and_set(lock, 1u) != 0u)
+        return;
+    if (env->magic == S1_DK_ENV_MAGIC && !env->loaded) {
+        env->probe_attempts  = 0u;
+        env->load_err        = S1_LOAD_OK;
+        env->safe_mode       = 0u;
+        env->last_probe_tick = cur_tick;
+        ldr_dcache_clean(S1_BOOT_ENV_VA, (uint32_t)sizeof(S1BootstrapEnv));
+        volatile S1BootGuard *bg = (volatile S1BootGuard *)(uintptr_t)S1_BOOT_GUARD_VA;
+        if (bg->magic == S1_BOOT_GUARD_MAGIC) {
+            bg->consecutive_fail = 0u;
+            bg->last_err         = S1_LOAD_OK;
+            ldr_dcache_clean(S1_BOOT_GUARD_VA, (uint32_t)sizeof(S1BootGuard));
+        }
+    }
+    __sync_lock_release(lock);
+}
+
 static void ldr_try_bootstrap(void) {
     volatile S1BootstrapEnv *env = (volatile S1BootstrapEnv *)(uintptr_t)S1_BOOT_ENV_VA;
+    uint32_t cur_tick = *(const volatile uint32_t *)(uintptr_t)S1_FW_UI_TICK_VA;
+    if (env->magic == S1_DK_ENV_MAGIC && !env->loaded && cur_tick < env->last_probe_tick) {
+        ldr_reset_unloaded_for_warm_wake(env, cur_tick);
+    }
     if (env->magic == S1_DK_ENV_MAGIC && (env->loaded || env->safe_mode ||
         (env->load_err == S1_LOAD_ERR_NOT_FOUND && env->probe_attempts >= 3u) ||
         env->load_err == S1_LOAD_ERR_BAD_HDR ||
@@ -169,6 +198,7 @@ static void ldr_try_bootstrap(void) {
     }
 
     env->probe_attempts++;
+    env->last_probe_tick = cur_tick;
     uint8_t *io = (uint8_t *)(uintptr_t)S1_LOADER_DMA_BUF_VA;
     uint8_t last_err = S1_LOAD_ERR_NOT_READY;
     uint32_t handle[8];
@@ -283,8 +313,16 @@ __attribute__((section(".text.ldr_ui_key_boot")))
 uint32_t ldr_ui_key_boot(void *key_pkt) {
     const volatile uint32_t *rpc_ready =
         (const volatile uint32_t *)(uintptr_t)S1_FW_STORAGE_RPC_READY_VA;
-    const volatile uint32_t *pkt = (const volatile uint32_t *)key_pkt;
-    if (*rpc_ready != 0u && pkt && (pkt[1] != 0u || pkt[5] != 0u))
-        ldr_try_bootstrap();
+    if (*rpc_ready == 0u) {
+        /* Early cold boot or dram_sleep warm wake before storage RPC opens:
+         * if Stage-2 was never loaded, clear stale probe_attempts from prior wake. */
+        volatile S1BootstrapEnv *env = (volatile S1BootstrapEnv *)(uintptr_t)S1_BOOT_ENV_VA;
+        if (env->magic == S1_DK_ENV_MAGIC && !env->loaded && env->probe_attempts != 0u)
+            ldr_reset_unloaded_for_warm_wake(env, 0u);
+    } else {
+        const volatile uint32_t *pkt = (const volatile uint32_t *)key_pkt;
+        if (pkt && (pkt[1] != 0u || pkt[5] != 0u))
+            ldr_try_bootstrap();
+    }
     return FW_UI_KEY_DISP(key_pkt);
 }

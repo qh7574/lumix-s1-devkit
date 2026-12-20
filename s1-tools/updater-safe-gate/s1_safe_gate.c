@@ -10,14 +10,14 @@
  *   5. Verifies exact switches: 0x005916BE (0xD021|0xE023), 0x0021D2F2==0x2901 guard +
  *      0x0021D2F4 (0xD100|0xBF00), 0x003BD932 (0xDA0B|0xBF00), and exact Gate hook
  *      0x005918E4 (stock 0x23649842 OR exact B.W 0x00DF8000 0x9B8CF066 WITH non-0xFF cave!).
- *   6. Linker-resolved exit paths (0x005918E8 pass / 0x005918A6 reject, 0 bytes written to NAND).
+ *   6. Pure Thumb-2 LDR PC exits (0x005918E9 pass / 0x005918A7 reject, zero ARM veneers, 0 bytes written to NAND).
+ *   7. Protects BOTH Menu AND Channel-4 (MC892.upd) body NAND flashes (only accessory lens/grip
+ *      LR 0x00225FE7 passes through, since official stock V2.40 already passes s1_gate_verify()!).
  */
 #include <stdint.h>
 #include "s1_v24_gate_table.h"
 
 #define S1_LR_ACCESSORY_UPD  0x00225FE7u
-#define S1_LR_BODY_UPDATER   0x003BD07Fu
-#define S1_LR_CH4_BLINDFLASH 0x00227963u
 
 #define S1_VA_MENU_VER_GUARD 0x0021D2F2u
 #define S1_VA_MENU_VER_CHECK 0x0021D2F4u
@@ -166,7 +166,10 @@ int s1_gate_verify(const uint8_t *tbl_ptr, const uint8_t *pkg_base, uint32_t sha
  *   [sp + 0x0F4] = sha_flag (must be 1)
  *   [sp + 0x108] = tbl_ptr  (pkg_base + 0xE8)
  *   [sp + 0x13C] = saved LR of 0x00591474
- *   [sp + 0x2C4] = saved LR of 0x003BCF6E (when LR1 == 0x003BD07F)
+ *
+ * Security policy: ONLY accessory (lens/grip) updater LR 0x00225FE7 bypasses
+ * body NAND gate. Both normal Menu updates AND Channel-4 (MC892.upd) emergency
+ * recovery MUST pass s1_gate_verify() (official stock V2.40 returns rc == 0).
  */
 __attribute__((naked, section(".text.s1_safe_gate_entry")))
 void s1_safe_gate_entry(void) {
@@ -176,16 +179,7 @@ void s1_safe_gate_entry(void) {
         "ldr   r3, 1f\n\t"              /* S1_LR_ACCESSORY_UPD (0x00225FE7) */
         "cmp   r0, r3\n\t"
         "beq   .Lpass\n\t"
-        "ldr   r3, 2f\n\t"              /* S1_LR_BODY_UPDATER (0x003BD07F) */
-        "cmp   r0, r3\n\t"
-        "bne   .Lcheck\n\t"
-        "ldr.w r0, [sp, #0x2c4]\n\t"
-        "bic   r0, r0, #0x80000000\n\t"
-        "ldr   r3, 3f\n\t"              /* S1_LR_CH4_BLINDFLASH (0x00227963) */
-        "cmp   r0, r3\n\t"
-        "beq   .Lpass\n\t"
 
-        ".Lcheck:\n\t"
         "push  {r1, r2, r4-r12, lr}\n\t" /* 12 regs = 0x30 bytes (8B aligned) */
         "ldr.w r0, [sp, #0x138]\n\t"     /* 0x108 + 0x30 = tbl_ptr */
         "ldr.w r1, [sp, #0x114]\n\t"     /* 0x0E4 + 0x30 = pkg_base */
@@ -198,15 +192,15 @@ void s1_safe_gate_entry(void) {
         ".Lpass:\n\t"
         "ldr   r0, [sp, #264]\n\t"       /* Replaced stock insn 1 @ 0x005918E4 */
         "movs  r3, #100\n\t"             /* Replaced stock insn 2 @ 0x005918E6 */
-        "b.w   s1_gate_resume_va\n\t"    /* PC-relative B.W -> 0x005918E8 */
+        "ldr.w pc, 2f\n\t"               /* Pure Thumb-2 exit -> 0x005918E8 (zero veneers) */
 
         ".Lreject:\n\t"
-        "b.w   s1_gate_reject_va\n\t"    /* PC-relative B.W -> 0x005918A6 */
+        "ldr.w pc, 3f\n\t"               /* Pure Thumb-2 exit -> 0x005918A6 (r6=0x80000066) */
 
         ".balign 4\n\t"
         "1: .word 0x00225FE7\n\t"
-        "2: .word 0x003BD07F\n\t"
-        "3: .word 0x00227963\n\t"
+        "2: .word 0x005918E9\n\t"        /* 0x005918E8 | 1 (Thumb) */
+        "3: .word 0x005918A7\n\t"        /* 0x005918A6 | 1 (Thumb) */
     );
 }
 #endif

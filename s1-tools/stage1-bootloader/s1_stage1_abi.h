@@ -49,6 +49,7 @@
 #define S1_FW_SHA256_ONESHOT_VA    0x00614DCCu /* int32_t(const void *data, uint32_t len, uint8_t out[32]) */
 #define S1_FW_UI_KEY_DISP_VA       0x00400F52u
 #define S1_FW_STORAGE_RPC_READY_VA 0x026D1770u /* set to 1 by 0x0048EC58 once RPC channel is open */
+#define S1_FW_UI_TICK_VA           0x026D6E2Cu /* stock UI tick in .data (reset to 0 on every dram_sleep wake!) */
 
 /* Verified BL callsites to 0x00400F52 on uiTSK */
 #define S1_SITE_UI_KEY_DISP_A      0x00403D68u
@@ -108,6 +109,7 @@ typedef struct S1BootstrapEnv {
     int32_t  (*sha256)(const void *data, uint32_t len, uint8_t out[32]);
     void    *dma_bounce_buf;
     uint32_t dma_bounce_size;
+    uint32_t last_probe_tick;  /* S1_FW_UI_TICK_VA snapshot for read-only dram_sleep warm-wake detection */
 } S1BootstrapEnv;
 
 typedef int (*s1_devkit_entry_fn)(volatile S1BootstrapEnv *env);
