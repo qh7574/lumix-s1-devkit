@@ -1,5 +1,8 @@
 # s1-tools — DC-S1 V2.40 第三方固件、卡引导插件与刷机安全门禁工具集
 
+> [!CAUTION]
+> ## **警告：本项目所有工具当前未完成，无实机测试**
+
 ## 目录结构
 
 - `stage1-bootloader/`：DC-S1 V2.40 Stage-1 卡启动引导器（ABI 2.0，IEEE CRC32 + SHA-256，双点安全注入，4 场景 QEMU 回归）。
