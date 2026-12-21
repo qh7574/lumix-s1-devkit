@@ -14,6 +14,7 @@
   - `s1_upd_tool.py`：UPD-v2 AES-5 加解密、解包/重打包与 PC 严格审计（`SAFE TO FLASH`）。
   - `s1_safe_gate.c` / `s1_v24_gate_table.h`：机内 Safe-To-Flash 硬门禁 v2（52/52 非 `program` 分区 SHA-256 锁 + 15 个零缺口保护区 + Channel-4 刷写门控 + 12 项攻击拦截自测）。
   - `backup_plugin.c`：`BACKUP.S1P` v2（Slot 2 @ `0x00E70000`，512 KiB 全 EEPROM 零 TOCTOU 流式快照 + 非破坏式保护 + CRC32/SHA-256 校验尾）。
+- `service-unlock/`：原厂 V2.40 实体机首次服务模式（`PLAY + AF-ON`）跳过 ECDSA 验签与菜单置灰解锁工具（`s1_menu_unlock.py`、`s1_svc_write.py` 与完整操作说明，详见 [service-unlock/README.md](service-unlock/README.md)）。
 - `reverse-utils/`：逆向与帧缓冲诊断脚本（`lumix_ram_dump.py`、`s1_qemu_framebuffer.py` 等）。
 - `firmware/`（gitignored）：本地固件输入（`stock/`）与构建输出（`out/`，含实机拷卡目录 `out/sd_card/`；其中 `step2_card_plugins/S1_PLUG.LST` 默认仅启用零 Hook 的 `BACKUP.S1P`）。
 

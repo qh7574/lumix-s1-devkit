@@ -58,6 +58,7 @@ lumix-s1-devkit/
 │   ├── stage2-hook-sdk/         # Stage-2 动态 Thumb-2 Hook 引擎（4B 对齐 SMP 原子写、15 区红线防火墙）
 │   │   └── plugins/             #   KEYMON.S1P（按键遥测）、CHAIN.S1P（链式 Hook 示例）
 │   ├── updater-safe-gate/       # UPD-v2 AES-5 工具、PC 严格审计器、机内硬门禁 v2 与 512 KiB BACKUP.S1P
+│   ├── service-unlock/          # 原厂 V2.40 服务模式首次跳签与菜单解锁工具（s1_menu_unlock.py / s1_svc_write.py）
 │   ├── reverse-utils/           # 逆向分析与帧缓冲诊断脚本（lumix_ram_dump.py 等）
 │   └── firmware/                # [本地, gitignored] 本地原厂固件输入（stock/）与构建产物（out/）
 │
