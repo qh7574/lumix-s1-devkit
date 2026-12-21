@@ -16,9 +16,12 @@
 ## 常用命令
 
 ```bash
+# 运行安全差值与写盘器离线单元测试
+python3 -B -m unittest s1-emulator/tests/test_stock_coldboot_safety.py s1-emulator/tests/test_span_writer.py -v
+
 # 运行 NAND 模型 32 位命令写 + 镜像尺寸严格校验回归测试
 python3 -B s1-emulator/tests/s1nand_cmd32_and_image_size_test.py
 
-# 运行原厂完整冷启动验收
+# 运行原厂完整冷启动验收（已完成连续 10 轮 stock-10x 10/10 PASS 基线）
 python3 -B s1-emulator/runner/stock_coldboot_runner.py --case coldboot-check-01
 ```

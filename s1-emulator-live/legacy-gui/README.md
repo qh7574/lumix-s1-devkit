@@ -1,4 +1,6 @@
-# S1 QEMU host GUI
+# S1 QEMU host GUI（历史归档）
+
+> **归档提示**：本目录为早期 Windows/Tk 桌面启动器归档，仅作历史参考。当前实时交互请使用上级目录的拟物浏览器控制台（详见 [../README.md](../README.md)）。
 
 This directory is an isolated host-side controller.  It does not import or
 modify `_scratch/qemu_harness`, does not patch guest bytes, and never writes a
