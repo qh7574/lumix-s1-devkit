@@ -64,9 +64,8 @@ static int32_t core_read_dma(void *handle_28b, uint8_t *io, uint32_t len) {
     return n;
 }
 
-static int core_load_one_plugin(uint8_t slot, char drive_letter, const char *rel_name) {
+static int core_load_one_plugin(char drive_letter, const char *rel_name) {
     volatile S1CoreState *cs = (volatile S1CoreState *)(uintptr_t)S1_CORE_STATE_VA;
-    volatile S1PluginSlotInfo *info = &cs->slots[slot];
 
     char full_path[48];
     uint32_t pos = 0u;
@@ -77,10 +76,6 @@ static int core_load_one_plugin(uint8_t slot, char drive_letter, const char *rel
     while (rel_name[nlen] && pos < sizeof(full_path) - 1u)
         full_path[pos++] = rel_name[nlen++];
     full_path[pos] = '\0';
-
-    for (uint32_t i = 0u; i < sizeof(info->name) - 1u && rel_name[i]; ++i)
-        info->name[i] = rel_name[i];
-    info->slot = slot;
 
     uint32_t handle[8];
     if (FW_VFS_OPEN64(handle, full_path, VFS_DISP_OPEN_EXISTING, VFS_MODE_READ_ONLY) != 0) {
@@ -101,20 +96,37 @@ static int core_load_one_plugin(uint8_t slot, char drive_letter, const char *rel
     S1PluginHeader hdr;
     core_copy_bytes((uint8_t *)&hdr, io, (uint32_t)sizeof(S1PluginHeader));
 
-    uint32_t slot_va = S1_PLUGIN_SLOT_VA(slot);
+    uint32_t arena_end = S1_PLUGIN_ARENA_VA + (S1_PLUGIN_MAX_SLOTS * S1_PLUGIN_SLOT_SIZE);
     if (hdr.magic != S1_PLUGIN_HDR_MAGIC ||
         hdr.abi_major != S1_SDK_ABI_MAJOR ||
-        hdr.load_addr != slot_va ||
+        hdr.load_addr < S1_PLUGIN_ARENA_VA ||
+        hdr.load_addr >= arena_end ||
+        ((hdr.load_addr - S1_PLUGIN_ARENA_VA) % S1_PLUGIN_SLOT_SIZE) != 0u ||
         hdr.payload_size == 0u ||
         hdr.payload_size > S1_PLUGIN_SLOT_SIZE ||
         hdr.bss_size > S1_PLUGIN_SLOT_SIZE - hdr.payload_size ||
-        hdr.entry_addr < slot_va ||
-        hdr.entry_addr >= slot_va + hdr.payload_size ||
+        hdr.entry_addr < hdr.load_addr ||
+        hdr.entry_addr >= hdr.load_addr + hdr.payload_size ||
         !(hdr.entry_addr & 1u)) {
         FW_VFS_CLOSE64(handle);
         core_log_str("PLUG_BAD_HDR");
         return -3;
     }
+
+    uint8_t slot = (uint8_t)((hdr.load_addr - S1_PLUGIN_ARENA_VA) / S1_PLUGIN_SLOT_SIZE);
+    uint32_t slot_va = hdr.load_addr;
+    volatile S1PluginSlotInfo *info = &cs->slots[slot];
+    if (info->loaded) {
+        FW_VFS_CLOSE64(handle);
+        core_log_str("PLUG_SLOT_BUSY");
+        return -7;
+    }
+
+    for (uint32_t i = 0u; i < sizeof(info->name); ++i)
+        info->name[i] = '\0';
+    for (uint32_t i = 0u; i < sizeof(info->name) - 1u && rel_name[i]; ++i)
+        info->name[i] = rel_name[i];
+    info->slot = slot;
 
     uint8_t *dst = (uint8_t *)(uintptr_t)slot_va;
     uint32_t rem = hdr.payload_size;
@@ -196,9 +208,9 @@ static void core_load_plugins_from_list(char drive_letter) {
     core_copy_bytes(s_list_buf, io, (uint32_t)n);
     s_list_buf[n] = '\0';
 
-    uint8_t slot = 0u;
+    uint32_t entries = 0u;
     uint32_t i = 0u;
-    while (i < (uint32_t)n && slot < S1_PLUGIN_MAX_SLOTS) {
+    while (i < (uint32_t)n && entries < S1_PLUGIN_MAX_SLOTS) {
         while (i < (uint32_t)n && (s_list_buf[i] == ' ' || s_list_buf[i] == '\t' ||
                                    s_list_buf[i] == '\r' || s_list_buf[i] == '\n'))
             i++;
@@ -219,9 +231,9 @@ static void core_load_plugins_from_list(char drive_letter) {
         entry_name[elen] = '\0';
         if (elen == 0u) continue;
 
-        if (core_load_one_plugin(slot, drive_letter, entry_name) == 0) {
+        entries++;
+        if (core_load_one_plugin(drive_letter, entry_name) == 0) {
             cs->plugins_loaded++;
-            slot++;
         } else {
             cs->plugins_failed++;
         }
