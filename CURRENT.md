@@ -1,5 +1,14 @@
 # S1 当前进度
 
+## 2026-12-21 · 实机首跑打通：Stage-1 引导 + Stage-2 卡内动态框架 + `BACKUP.S1P` 实机导出完整 512 KiB EEPROM 备份
+
+- **实机验证结果（Panasonic Lumix DC-S1 实体机，exFAT 存储卡）**：
+  - 机内已刷入加固版安全刷写包 `S1___V24.bin`（`sha256: c52124ff01c44bae8c39ee94fec94f4141e5c1cbaacc469ebb8e6b0f38052f59`，源自 `8ac3181`），正常开机、版本号更新生效、机内 Safe-Updater 门禁（`0x005918E4` → `f066 9b8c`）在运行内存中激活。
+  - 修复了 [s1_core_main.c](s1-tools/stage2-hook-sdk/s1_core_main.c) 中 Stage-2 按列表行号硬性匹配插件槽位的缺陷（提交 `d57e547`）：改为按 `.S1P` 头部 `load_addr` 校验并定位槽位、拒绝槽位冲突，从而兼容仅启用 `BACKUP.S1P`（Slot 2 @ `0x00E70000`）的单插件实机配置。
+  - QEMU 双向验证全过：单插件 `BACKUP.S1P`（`plugins_loaded=1, failed=0, active_hooks=0`, `BAK_OK`）与三插件回归（`KEYMON + CHAIN + BACKUP`, `plugins_loaded=3, failed=0`）均写出完整 524,352 B `S1_BAK.BIN`。
+  - 替换新版 `S1_DK.BIN`（`sha256: 77b5b5403e291b25cc79a29c811730254df238a91c7ecc4efe799ca60808df5a`）并拔电池冷启动后，**DC-S1 实体机成功在卡根目录生成 `S1_BAK.BIN`（524,352 B）**，经宿主核验 `S1BK` v2 尾部的 IEEE CRC32 与 FIPS 180-4 SHA-256 均 100% 匹配，4 块 128 KiB 真实 EEPROM/校准区（`eep_ow_a`/`eep_ow_b`/`eep_adj`/`eep_fix`）全部完整捕获，且机内固件无需重刷。
+- 至此，**“一次安全改机内引导点 + 后续全在存储卡开发 `.S1P` 插件”** 架构已在实体机闭环跑通，等待用户规划下一步实机插件/功能方向。
+
 ## 2026-12-20 · 原厂冻结配置连续 10 轮独立盘冷启动基线 `stock-10x` 10/10 PASS
 
 - 基于冻结提交 `a475bc6` 与 [stock_coldboot_runner.py](tools/s1_baseline/stock_coldboot_runner.py) 完成连续 10 块全新独立 3 GiB 工作盘冷启动系列 `stock-10x`（`stock-10x-r01` ~ `r10`，汇总见 `_scratch/s1-stock-coldboot/stock-10x-summary.json`），总耗时 18 分 42 秒，**10/10 全部 PASS**（零中断、零重试、无残留 QEMU 进程）。
